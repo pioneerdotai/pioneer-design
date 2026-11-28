@@ -1,0 +1,48 @@
+diff --git a/dist/esm/lazyRouteComponent.js b/dist/esm/lazyRouteComponent.js
+index 7af9a802b4ea75236e4fc2e8f7ff8746883f6a6c..9a1bdad9dcb853caddcf8ba87130957926739937 100644
+--- a/dist/esm/lazyRouteComponent.js
++++ b/dist/esm/lazyRouteComponent.js
+@@ -2,15 +2,10 @@ import { ClientOnly } from "./ClientOnly.js";
+ import { Outlet } from "./Match.js";
+ import * as Vue from "vue";
+ //#region src/lazyRouteComponent.tsx
+-function isModuleNotFoundError(error) {
+-	if (typeof error?.message !== "string") return false;
+-	return error.message.startsWith("Failed to fetch dynamically imported module") || error.message.startsWith("error loading dynamically imported module") || error.message.startsWith("Importing a module script failed");
+-}
+ function lazyRouteComponent(importer, exportName, ssr) {
+ 	let loadPromise;
+ 	let comp = null;
+ 	let error = null;
+-	let attemptedReload = false;
+ 	const load = () => {
+ 		if (typeof document === "undefined" && ssr?.() === false) {
+ 			comp = () => null;
+@@ -28,7 +23,6 @@ function lazyRouteComponent(importer, exportName, ssr) {
+ 			}).catch((err) => {
+ 				error = err;
+ 				loadPromise = void 0;
+-				if (isModuleNotFoundError(error)) return null;
+ 				throw err;
+ 			});
+ 		}
+@@ -52,18 +46,7 @@ function lazyRouteComponent(importer, exportName, ssr) {
+ 					});
+ 				}
+ 			});
+-			if (errorState.value && isModuleNotFoundError(errorState.value) && !attemptedReload) {
+-				if (typeof window !== "undefined" && typeof sessionStorage !== "undefined") {
+-					const storageKey = `tanstack_router_reload:${errorState.value.message}`;
+-					if (!sessionStorage.getItem(storageKey)) {
+-						sessionStorage.setItem(storageKey, "1");
+-						attemptedReload = true;
+-						window.location.reload();
+-						return () => null;
+-					}
+-				}
+-			}
+-			if (errorState.value && !isModuleNotFoundError(errorState.value)) throw errorState.value;
++			if (errorState.value) throw errorState.value;
+ 			return () => {
+ 				if (loading.value || !component.value) return Vue.h("div", null);
+ 				if (ssr?.() === false) return Vue.h(ClientOnly, { fallback: Vue.h(Outlet) }, { default: () => Vue.h(component.value, props) });

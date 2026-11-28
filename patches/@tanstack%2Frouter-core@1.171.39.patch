@@ -1,0 +1,41 @@
+diff --git a/dist/esm/scroll-restoration.js b/dist/esm/scroll-restoration.js
+index f06f710c4a9987fcdb4b430e75127112c684fcf7..4c38bc29f6ad4ff8e3f4d1147711195ab5f4a5e1 100644
+--- a/dist/esm/scroll-restoration.js
++++ b/dist/esm/scroll-restoration.js
+@@ -1,22 +1,7 @@
+ import { isServer } from "@tanstack/router-core/isServer";
+ //#region src/scroll-restoration.ts
+-function getSafeSessionStorage() {
+-	try {
+-		return sessionStorage;
+-	} catch {
+-		return;
+-	}
+-}
+ const storageKey = "tsr-scroll-restoration-v1_3";
+-const safeSessionStorage = getSafeSessionStorage();
+-function createScrollRestorationCache() {
+-	try {
+-		return JSON.parse(safeSessionStorage?.getItem("tsr-scroll-restoration-v1_3") || "{}");
+-	} catch {
+-		return {};
+-	}
+-}
+-const scrollRestorationCache = /* @__PURE__ */ createScrollRestorationCache();
++const scrollRestorationCache = {};
+ const scrollRestorationIdAttribute = "data-scroll-restoration-id";
+ /**
+ * The default `getKey` function for `useScrollRestoration`.
+@@ -101,11 +86,7 @@ function setupScrollRestoration(router, force) {
+ 		addEventListener("pagehide", () => {
+ 			history.scrollRestoration = "auto";
+ 			snapshotCurrentScrollTargets(getKey(router.stores.resolvedLocation.get() ?? router.stores.location.get()));
+-			try {
+-				safeSessionStorage?.setItem(storageKey, JSON.stringify(scrollRestorationCache));
+-			} catch {
+-				if (process.env.NODE_ENV !== "production") console.warn("[ts-router] Could not persist scroll restoration state to sessionStorage.");
+-			}
++
+ 		});
+ 		addEventListener("pageshow", (event) => {
+ 			if (event.persisted) history.scrollRestoration = "manual";

@@ -72,6 +72,8 @@
     "vue-tsc": "^3.3.11"
   },
   "patchedDependencies": {
-    "@open-pencil/vue@0.17.0": "patches/@open-pencil%2Fvue@0.17.0.patch"
+    "@open-pencil/vue@0.17.0": "patches/@open-pencil%2Fvue@0.17.0.patch",
+    "@tanstack/vue-router@1.170.42": "patches/@tanstack%2Fvue-router@1.170.42.patch",
+    "@tanstack/router-core@1.171.39": "patches/@tanstack%2Frouter-core@1.171.39.patch"
   }
 }

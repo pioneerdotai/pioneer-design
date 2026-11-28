@@ -16,6 +16,7 @@ import AppSelect from '@/components/ui/select/AppSelect.vue'
 import { api } from '@/client/client-api'
 import { limit, maxTitleLength, type DocumentAction, type DocumentInfo } from '@/shared/documents'
 import DesignFileRow from './DesignFileRow.vue'
+import { loadEditorPreferences } from '@/client/editor-preferences'
 import WorkspaceHeader from './WorkspaceHeader.vue'
 import { provideWorkspaceChrome } from './workspace-chrome'
 
@@ -200,7 +201,10 @@ function back() {
   void run(reload)
 }
 
-onMounted(() => run(reload))
+onMounted(() => {
+  void loadEditorPreferences()
+  run(reload)
+})
 </script>
 
 <template>

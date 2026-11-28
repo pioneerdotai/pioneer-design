@@ -8,7 +8,7 @@ import { useIconSearch } from '@open-pencil/vue/controls/icon'
 import { useCommonMessages, usePanelMessages } from '@open-pencil/vue/i18n'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
-import { lastIconSet, recentIcons, rememberIcon } from '@/components/icon-picker/history'
+import { lastIconSet, recentIcons, rememberIcon, setLastIconSet } from '@/client/editor-preferences'
 import { formatNumber } from '@/shared/format-number'
 import ExternalLink from '@/components/links/ExternalLink.vue'
 import AppCombobox from '@/components/ui/select/AppCombobox.vue'
@@ -58,7 +58,7 @@ let remembered: string | null = null
 watch(failed, (isFailed) => {
   if (!isFailed || !remembered || query.value.trim() || search.set.value !== remembered) return
   remembered = null
-  lastIconSet.value = ''
+  setLastIconSet('')
   search.set.value = null
 })
 
@@ -102,7 +102,7 @@ const chosenSet = computed({
     // A set chosen here is the person's choice, which a failed load does not undo.
     remembered = null
     search.set.value = prefix
-    lastIconSet.value = prefix ?? ''
+    setLastIconSet(prefix ?? '')
   }
 })
 

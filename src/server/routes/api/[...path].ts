@@ -6,6 +6,7 @@ import {
   createDocument, getDocumentContent, listDocuments, purgeDocument, requireDocument, updateDocument,
 } from '../../db/documents'
 
+import { accessIconPreferences, iconPreferences } from '../../pioneer/icon-preferences'
 import { authenticateService, authenticateUser, RequestError } from '../../pioneer/auth'
 import { broadcast, exportLiveFig, reconnectParticipants, withDocument } from '../../collaboration/room'
 
@@ -82,6 +83,13 @@ export default defineHandler(async (event) => {
     }
     if (path === 'mcp') return await (await import('../../mcp/handler')).handleMcp(request)
     const actor = await authenticateUser(request)
+    if (path === 'icon-preferences' && method === 'GET')
+      return json(await accessIconPreferences(actor.directory, actor.userId))
+    if (path === 'icon-preferences' && method === 'PATCH') {
+      const patch = iconPreferences.partial().strict().safeParse(JSON.parse(new TextDecoder().decode(await bytes(request))))
+      if (!patch.success) return failure('Invalid icon preferences.')
+      return json(await accessIconPreferences(actor.directory, actor.userId, patch.data))
+    }
     const db = await getDatabase(actor.directory)
     if (path === 'compress' && method === 'POST') {
       const raw = await bytes(request)

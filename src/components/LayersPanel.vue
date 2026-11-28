@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { layerLayoutStorage } from '@/client/editor-preferences'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { tv } from 'tailwind-variants'
 import { computed, ref } from 'vue'
@@ -56,6 +57,7 @@ const splitterStyles = tv(splitterTheme)({ direction: 'vertical' })
       v-else
       direction="vertical"
       auto-save-id="layers-layout"
+      :storage="layerLayoutStorage"
       class="flex-1 overflow-hidden"
     >
       <SplitterPanel
