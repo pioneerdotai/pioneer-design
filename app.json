@@ -1,0 +1,18 @@
+{
+  "name": "Design",
+  "slug": "design",
+  "version": "0.1.0",
+  "shortDescription": "Create and edit design documents in Pioneer.",
+  "icon": {"light":"assets/icon.png","dark":"assets/icon.png"},
+  "categories": ["productivity"],
+  "developer": {"name":"Pioneer","url":"https://getpioneer.dev","logo":{"light":"assets/icon.png","dark":"assets/icon.png"}},
+  "runtime": {
+    "environment":"node",
+    "cwd":"runtime",
+    "command":["node","/app/runtime/packaging/start.mjs"],
+    "port":3000,
+    "readiness":{"path":"/api/health"}
+  },
+  "ui":{"path":"/"},
+  "mcp":{"config":".mcp.json"}
+}

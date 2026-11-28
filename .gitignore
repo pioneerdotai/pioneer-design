@@ -1,0 +1,9 @@
+node_modules/
+.output/
+.nitro/
+.tanstack/
+dist/
+.data/
+credential.json
+.env*
+.DS_Store

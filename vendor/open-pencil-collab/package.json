@@ -1,0 +1,15 @@
+{
+  "name": "@open-pencil/collab",
+  "version": "0.17.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@open-pencil/scene-graph": "0.17.0",
+    "@open-pencil/std": "0.17.0",
+    "es-toolkit": "1.52.0",
+    "valibot": "1.5.0",
+    "yjs": "13.6.33"
+  }
+}

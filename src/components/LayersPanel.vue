@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
+import { tv } from 'tailwind-variants'
+import { computed, ref } from 'vue'
+
+import { useI18n } from '@open-pencil/vue/i18n'
+import { vTestId } from '@open-pencil/vue/testing'
+
+import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
+import splitterTheme from '@/theme/splitter'
+
+import LayerTree from './LayerTree/LayerTree.vue'
+import PagesPanel from './PagesPanel.vue'
+
+const { menu, panels } = useI18n()
+const activePanel = ref<'file' | 'assets'>('file')
+const panelModel = computed({
+  get: () => activePanel.value,
+  set: (value: string) => {
+    if (value === 'file' || value === 'assets') activePanel.value = value
+  }
+})
+const panelOptions = computed(() => [
+  { value: 'file', label: menu.value.file },
+  { value: 'assets', label: panels.value.assets }
+])
+const panelTabsUI = { root: 'w-full' }
+const splitterStyles = tv(splitterTheme)({ direction: 'vertical' })
+</script>
+
+<template>
+  <aside
+    data-test-id="layers-panel"
+    class="flex min-w-0 flex-1 flex-col overflow-hidden border-e border-border bg-panel"
+    style="contain: paint layout style"
+  >
+    <div class="shrink-0 border-b border-border px-2 py-1.5">
+      <SegmentedControl
+        v-model="panelModel"
+        :options="panelOptions"
+        :label="panels.layers"
+        :ui="panelTabsUI"
+      >
+        <template #option="{ option }">
+          <span
+            v-test-id="option.value === 'file' ? 'left-panel-layers-tab' : 'left-panel-assets-tab'"
+            class="truncate"
+          >
+            {{ option.label }}
+          </span>
+        </template>
+      </SegmentedControl>
+    </div>
+    <div v-if="activePanel === 'assets'" class="min-h-0 flex-1 overflow-auto"><slot name="assets" /></div>
+    <SplitterGroup
+      v-else
+      direction="vertical"
+      auto-save-id="layers-layout"
+      class="flex-1 overflow-hidden"
+    >
+      <SplitterPanel
+        :default-size="30"
+        :min-size="10"
+        :max-size="60"
+        class="flex flex-col overflow-hidden"
+      >
+        <PagesPanel />
+      </SplitterPanel>
+      <SplitterResizeHandle :class="splitterStyles.handle()">
+        <div :class="splitterStyles.divider()" />
+      </SplitterResizeHandle>
+      <SplitterPanel :default-size="70" :min-size="20" class="flex flex-col overflow-hidden">
+        <header
+          data-test-id="layers-header"
+          class="shrink-0 px-3 py-2 text-2xs font-semibold text-surface"
+        >
+          {{ panels.layers }}
+        </header>
+        <LayerTree data-test-id="layers-tree" />
+      </SplitterPanel>
+    </SplitterGroup>
+  </aside>
+</template>
