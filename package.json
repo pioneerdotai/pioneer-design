@@ -70,5 +70,8 @@
     "unplugin-vue-components": "31.1.0",
     "vite": "8.1.4",
     "vue-tsc": "^3.3.11"
+  },
+  "patchedDependencies": {
+    "@open-pencil/vue@0.17.0": "patches/@open-pencil%2Fvue@0.17.0.patch"
   }
 }

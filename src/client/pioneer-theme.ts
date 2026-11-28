@@ -45,16 +45,13 @@ export function providePioneerTheme() {
 
   let active = true
   let unsubscribe: (() => void) | undefined
-  let fallback: ReturnType<typeof setTimeout> | undefined
   onMounted(() => {
     const root = document.documentElement
     const reveal = () => {
-      clearTimeout(fallback)
       delete root.dataset.designThemePending
     }
     const nativeMode = getComputedStyle(root).getPropertyValue('--pioneer-color-scheme').trim()
     if (nativeMode === 'dark' || nativeMode === 'light') initialMode.value = nativeMode
-    if ('designThemePending' in root.dataset) fallback = setTimeout(reveal, 3000)
     watch(appearance, ({ mode, theme }) => {
       root.dataset.theme = mode
       if (theme) {
@@ -76,7 +73,6 @@ export function providePioneerTheme() {
   })
   onBeforeUnmount(() => {
     active = false
-    clearTimeout(fallback)
     unsubscribe?.()
   })
 }

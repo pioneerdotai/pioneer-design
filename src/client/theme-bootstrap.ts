@@ -8,6 +8,7 @@ export const themeBootstrapScript = `(() => {
     return;
   }
   root.dataset.designThemePending = '';
+  setTimeout(() => delete root.dataset.designThemePending, 3000);
   const latest = new Map();
   const pending = new Set(['pioneer.theme', 'pioneer.locale']);
   const capture = event => {

@@ -1,0 +1,31 @@
+diff --git a/dist/i18n/locale.js b/dist/i18n/locale.js
+index 6f9941d57244ff4b4e20ae712dffda0f24692812..921a69647cd0b1119e6b56f17d92b0e06ef71b54 100644
+--- a/dist/i18n/locale.js
++++ b/dist/i18n/locale.js
+@@ -51,7 +51,6 @@ const LOCALE_LABELS = {
+ 	ru: "Русский",
+ 	"zh-CN": "中文（简体）"
+ };
+-const LOCALE_STORAGE_KEY = "open-pencil-locale";
+ const localeSetting = atom(void 0);
+ /** A tag's language and script, as Unicode's likely subtags fill them in: `zh-TW` is `zh-Hant`. */
+ function languageScript(tag) {
+@@ -83,18 +82,9 @@ onStart(browserLocale, () => {
+ 	browserLocale.set(resolveBrowserLocale(languages));
+ });
+ const locale = localeFrom(localeSetting, browserLocale);
+-function getLocalStorage() {
+-	if (typeof localStorage === "undefined") return null;
+-	if (typeof localStorage.getItem !== "function") return null;
+-	if (typeof localStorage.setItem !== "function") return null;
+-	return localStorage;
+-}
+ function setLocale(code) {
+ 	localeSetting.set(code);
+-	getLocalStorage()?.setItem(LOCALE_STORAGE_KEY, code);
+ }
+-const saved = getLocalStorage()?.getItem(LOCALE_STORAGE_KEY);
+-if (saved && AVAILABLE_LOCALES.includes(saved)) localeSetting.set(saved);
+ //#endregion
+ export { AVAILABLE_LOCALES, LOCALE_DIR_NAMES, LOCALE_LABELS, TRANSLATED_LOCALES, locale, localeSetting, resolveBrowserLocale, setLocale };
+ 
