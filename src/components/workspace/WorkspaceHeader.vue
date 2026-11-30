@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ArrowLeft, Check, Ellipsis, Maximize2, PanelBottom, PanelRight, Redo2, Undo2, X } from 'lucide-vue-next'
+import { ArrowLeft, Check, Ellipsis, Maximize2, MessageCircle, PanelBottom, PanelRight, Redo2, Undo2, X } from 'lucide-vue-next'
 import {
   DropdownMenuContent, DropdownMenuItemIndicator, DropdownMenuPortal,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Separator,
@@ -12,20 +12,22 @@ import AppAlert from '@/components/ui/feedback/AppAlert.vue'
 import AppDropdownMenuRoot from '@/components/ui/menu/AppDropdownMenuRoot.vue'
 import { useMenuUI } from '@/components/ui/menu/menu'
 import WorkspaceParticipants from './WorkspaceParticipants.vue'
-import { useWorkspaceChrome } from './workspace-chrome'
+import { useWorkspaceChrome, type FloatingChatContext } from './workspace-chrome'
 
-defineProps<{
+const props = defineProps<{
   documentTitle?: string
   status?: string
   busy?: boolean
   canUndo?: boolean
   canRedo?: boolean
   participants?: readonly DesignParticipant[]
+  chatDisabled?: boolean
+  readChatContext?: () => FloatingChatContext | undefined
 }>()
 const emit = defineEmits<{
   back: []; undo: []; redo: []; close: [action: () => void]
 }>()
-const { hosted, placement } = useWorkspaceChrome()
+const { hosted, placement, openingChat, chatError, chatCopy, openChat } = useWorkspaceChrome()
 const menu = useMenuUI({
   content: 'design-chrome w-56 rounded-lg',
   item: 'relative cursor-default justify-start gap-1.5 rounded-md py-1 pe-8 ps-1.5 text-sm leading-5',
@@ -39,6 +41,12 @@ const placements = [
   { value: 'right', label: 'Move app to right', icon: PanelRight },
   { value: 'fullscreen', label: 'Expand app', icon: Maximize2 },
 ] as const
+
+function openFromHeader() {
+  if (!props.readChatContext) return openChat()
+  const context = props.readChatContext()
+  if (context) return openChat(context)
+}
 
 async function move(value: unknown) {
   const option = placements.find((entry) => entry.value === value)
@@ -117,6 +125,10 @@ async function close() {
       <template v-if="hosted">
         <Separator v-if="documentTitle" decorative orientation="vertical" :class="divider" />
         <div class="flex items-center sm:-ms-1.5" role="group" aria-label="App controls">
+          <IconButton size="sm" :label="chatCopy.open" side="bottom" :disabled="busy || chatDisabled || openingChat"
+            @click="openFromHeader">
+            <MessageCircle class="size-4" aria-hidden="true" />
+          </IconButton>
           <AppDropdownMenuRoot>
             <DropdownMenuTrigger as-child>
               <IconButton size="sm" label="App placement" side="bottom" :disabled="busy || moving">
@@ -143,5 +155,5 @@ async function close() {
       </template>
     </div>
   </header>
-  <AppAlert v-if="error" class="m-2" tone="error" :heading="error" />
+  <AppAlert v-if="error || chatError" class="m-2" tone="error" :heading="error || chatError" />
 </template>

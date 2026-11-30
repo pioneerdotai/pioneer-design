@@ -20,6 +20,7 @@ import AssetThumbnail from '../assets-panel/AssetThumbnail.vue'
 import { tv } from 'tailwind-variants'
 import splitterTheme from '@/theme/splitter'
 import WorkspaceHeader from '../workspace/WorkspaceHeader.vue'
+import { provideDesignChatContext } from './context/design-chat'
 
 const { doc, hydrated } = defineProps<{
   doc: DocumentInfo; saveStatus: string; participants: DesignParticipant[]; leaving: boolean;
@@ -27,6 +28,7 @@ const { doc, hydrated } = defineProps<{
 }>()
 const emit = defineEmits<{ back: []; save: []; failed: []; pointer: [x: number, y: number]; pointerLeave: []; close: [action: () => void] }>()
 const editor = useEditor()
+const readChatContext = provideDesignChatContext(editor, () => hydrated ? doc : undefined)
 const { getCommand } = useEditorCommands()
 const { enabled: canUndo, run: undo } = getCommand('edit.undo')
 const { enabled: canRedo, run: redo } = getCommand('edit.redo')
@@ -70,6 +72,7 @@ watch([ready, () => hydrated], ([canvasReady, sceneReady]) => {
 <template>
   <div class="editor">
     <WorkspaceHeader :document-title="doc.title" :status="saveStatus" :busy="leaving" :participants
+      :chat-disabled="!hydrated" :read-chat-context="readChatContext"
       :can-undo="!readOnly && canUndo" :can-redo="!readOnly && canRedo" @back="emit('back')" @undo="undo" @redo="redo"
       @close="emit('close', $event)">
       <template #menu>

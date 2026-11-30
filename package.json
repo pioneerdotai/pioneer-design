@@ -39,7 +39,7 @@
     "@open-pencil/std": "0.17.0",
     "@open-pencil/theme": "0.17.0",
     "@open-pencil/vue": "0.17.0",
-    "@pioneercompany/app-sdk": "0.6.0",
+    "@pioneercompany/app-sdk": "0.7.0",
     "@tanstack/vue-router": "1.170.42",
     "@tanstack/vue-start": "1.169.7",
     "@vueuse/core": "14.4.0",

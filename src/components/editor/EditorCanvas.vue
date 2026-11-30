@@ -13,12 +13,18 @@ import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot } from 'reka-ui'
 import AppContextMenuTrigger from '@/components/ui/menu/AppContextMenuTrigger.vue'
 import IssueMarkerTooltip from '@/components/design-check/IssueMarkerTooltip.vue'
 import CanvasMenuItems from './CanvasMenuItems.vue'
+import DesignChatMenuItem from './DesignChatMenuItem.vue'
+import { useDesignChatContext } from './context/design-chat'
 import { useEditorStore } from './context/document-editor'
+import { useWorkspaceChrome, type FloatingChatContext } from '../workspace/workspace-chrome'
 
 const { showRulers } = defineProps<{ showRulers: boolean }>()
 const emit = defineEmits<{ ready: []; failed: []; openLint: []; pointer: [x: number, y: number]; pointerLeave: [] }>()
 const editor = useEditorStore()
 const { canvasMenu } = useMenuModel()
+const { hosted } = useWorkspaceChrome()
+const readChatContext = useDesignChatContext()
+const chatContext = shallowRef<FloatingChatContext>()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const drawn = shallowRef<ViewportTransform | null>(null)
 
@@ -51,11 +57,28 @@ function trackPointer(event: PointerEvent) {
   const point = editor.screenToCanvas(event.clientX - bounds.left, event.clientY - bounds.top)
   emit('pointer', point.x, point.y)
 }
+
+function onCanvasContextMenu(event: MouseEvent) {
+  if (!hosted.value) return
+  const bounds = canvas.value?.getBoundingClientRect()
+  if (!bounds || event.target !== canvas.value) {
+    chatContext.value = readChatContext()
+    return
+  }
+  const { x, y } = editor.screenToCanvas(event.clientX - bounds.left, event.clientY - bounds.top)
+  const hit = editor.selectAtPoint(x, y, surface.getRenderer())
+  chatContext.value = readChatContext(hit ? [...editor.state.selectedIds] : [])
+}
+
+function onMenuOpen(open: boolean) {
+  if (open) chatContext.value ??= readChatContext()
+  else chatContext.value = undefined
+}
 </script>
 
 <template>
-  <ContextMenuRoot>
-    <AppContextMenuTrigger class="canvas-target">
+  <ContextMenuRoot @update:open="onMenuOpen">
+    <AppContextMenuTrigger class="canvas-target" @contextmenu="onCanvasContextMenu">
       <canvas ref="canvas" class="canvas" :style="{ cursor }" @pointermove="trackPointer" @pointerleave="emit('pointerLeave')" />
       <PlayIslands :view="editor.state" :canvas="canvas" :drawn="drawn" />
       <IssueMarkerTooltip :marker="detailMarker" :canvas="canvas" />
@@ -64,7 +87,10 @@ function trackPointer(event: PointerEvent) {
       </div>
     </AppContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent class="menu"><CanvasMenuItems :entries="canvasMenu" /></ContextMenuContent>
+      <ContextMenuContent class="menu">
+        <CanvasMenuItems :entries="canvasMenu" />
+        <DesignChatMenuItem :context="chatContext" />
+      </ContextMenuContent>
     </ContextMenuPortal>
   </ContextMenuRoot>
 </template>

@@ -2,7 +2,7 @@
 import { useElementSize, useScroll } from '@vueuse/core'
 import { TreeItem, TreeVirtualizer, ContextMenuPortal } from 'reka-ui'
 import { tv } from 'tailwind-variants'
-import { computed, nextTick, useAttrs, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, useTemplateRef, watch } from 'vue'
 
 import { useInlineRename } from '@open-pencil/vue/editor/inline-rename'
 import {
@@ -26,6 +26,9 @@ import layerTreeTheme from '@/theme/layer-tree'
 import { ContextMenuContent } from 'reka-ui'
 import { useMenuModel } from '@open-pencil/vue/editor/menu-model'
 import CanvasMenuItems from '../editor/CanvasMenuItems.vue'
+import DesignChatMenuItem from '../editor/DesignChatMenuItem.vue'
+import { useDesignChatContext } from '../editor/context/design-chat'
+import type { FloatingChatContext } from '../workspace/workspace-chrome'
 import { useLayerTreeGeometry } from './geometry'
 import LayerTreeNodeRow from './LayerTreeNodeRow.vue'
 import LayerTreeRenameRow from './LayerTreeRenameRow.vue'
@@ -61,6 +64,8 @@ const styles = tv(layerTreeTheme)()
 provideLayerTreeUI(() => ui)
 const store = useEditorStore()
 const { canvasMenu } = useMenuModel()
+const readChatContext = useDesignChatContext()
+const chatContext = shallowRef<FloatingChatContext>()
 const viewport = useTemplateRef<HTMLElement>('viewport')
 /** How far the rows are scrolled, for the pinned top-level row. */
 const { y: scrollTop } = useScroll(viewport)
@@ -112,9 +117,17 @@ async function renamePinned(id: string, name: string, index: number) {
 }
 
 function onLayerRightClick(e: MouseEvent) {
-  const row = (e.target as HTMLElement).closest<HTMLElement>('[data-node-id]')
-  if (!row?.dataset.nodeId) return
-  if (!store.state.selectedIds.has(row.dataset.nodeId)) store.select([row.dataset.nodeId])
+  const id = e.target instanceof Element
+    ? e.target.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId
+    : undefined
+  chatContext.value = undefined
+  if (!id) return
+  if (!store.state.selectedIds.has(id)) store.select([id])
+  chatContext.value = readChatContext([...store.state.selectedIds])
+}
+
+function onMenuOpen(open: boolean) {
+  if (!open) chatContext.value = undefined
 }
 
 function layerSelectionMode(e: CustomEvent): LayerSelectionMode {
@@ -263,7 +276,7 @@ function onFocusOut(event: FocusEvent, actions: LayerTreeRootActions) {
 
 <template>
   <LayerTreeRoot ref="root" v-slot="scope" :indent-per-level="indent">
-    <AppContextMenuRoot :modal="false">
+    <AppContextMenuRoot :modal="false" @update:open="onMenuOpen">
       <!-- The trigger covers the pinned row too, so right-clicking it opens the layer menu. -->
       <AppContextMenuTrigger as-child @contextmenu="onLayerRightClick">
         <div
@@ -358,7 +371,10 @@ function onFocusOut(event: FocusEvent, actions: LayerTreeRootActions) {
         </div>
       </AppContextMenuTrigger>
       <ContextMenuPortal>
-        <ContextMenuContent class="menu"><CanvasMenuItems :entries="canvasMenu" /></ContextMenuContent>
+        <ContextMenuContent class="menu">
+          <CanvasMenuItems :entries="canvasMenu" />
+          <DesignChatMenuItem :context="chatContext" />
+        </ContextMenuContent>
       </ContextMenuPortal>
     </AppContextMenuRoot>
   </LayerTreeRoot>

@@ -27,7 +27,7 @@
         "@open-pencil/std": "0.17.0",
         "@open-pencil/theme": "0.17.0",
         "@open-pencil/vue": "0.17.0",
-        "@pioneercompany/app-sdk": "0.6.0",
+        "@pioneercompany/app-sdk": "0.7.0",
         "@tanstack/vue-router": "1.170.42",
         "@tanstack/vue-start": "1.169.7",
         "@vueuse/core": "14.4.0",
@@ -303,7 +303,7 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.139.0", "", {}, "sha512-r9gHphtCs+1M7J0pw6Sn/hh/Wpa/iQrOOkrNAlVLF/gHq+/CJmHIWKKUUhdWjcD6CIa8idarspCsASiXCXvFUw=="],
 
-    "@pioneercompany/app-sdk": ["@pioneercompany/app-sdk@0.6.0", "", { "dependencies": { "ws": "^8.18.3" } }, "sha512-c6QYtqtf5PP0M83KU5LMEOjyXVBSfQJ9NQ/uVWNw5NP4ewfTquhwEbm96L3ZhBuvKyJ1j3PmsEl0X+dfTz4x8g=="],
+    "@pioneercompany/app-sdk": ["@pioneercompany/app-sdk@0.7.0", "", { "dependencies": { "ws": "^8.18.3" } }, "sha512-VMLelSM2zy+wPvvCJs96JShmxHUAiYwlrohBCLfCS5YWcmV8dWLia+qcqRKqR/RpEgyJTRahMv9WyzYoawqGhA=="],
 
     "@rolldown/binding-android-arm64": ["@rolldown/binding-android-arm64@1.1.8", "", { "os": "android", "cpu": "arm64" }, "sha512-yBy+BGoNYRh7qdsPTT8fj9nSrwEB/2LkIY9s0s9/PCsTNbrmJi0G0jS3PKJQ5NEbjnjbzkHqT7SN1ubuAykZ9w=="],
 
