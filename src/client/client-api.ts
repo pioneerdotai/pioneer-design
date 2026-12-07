@@ -9,7 +9,7 @@ export async function getAppClient() {
 
 export async function api(path: string, options?: RequestInit) {
   const client = await getAppClient()
-  const result = await fetch(client.url('api/' + path), { ...options, credentials: 'omit', cache: 'no-store' })
+  const result = await fetch(client.url('api/' + path), { ...options, credentials: 'same-origin', cache: 'no-store' })
   if (!result.ok) throw new Error((await result.json().catch(() => null))?.message ?? `Request failed (${result.status}).`)
   return result
 }
