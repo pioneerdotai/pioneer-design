@@ -24,7 +24,7 @@ import { appPreferences } from '@/components/design-check/model/preferences'
 import layerTreeTheme from '@/theme/layer-tree'
 
 import { ContextMenuContent } from 'reka-ui'
-import { useMenuModel } from '@open-pencil/vue/editor/menu-model'
+import { useDesignMenus } from '@/components/editor/clipboard'
 import CanvasMenuItems from '../editor/CanvasMenuItems.vue'
 import DesignChatMenuItem from '../editor/DesignChatMenuItem.vue'
 import { useDesignChatContext } from '../editor/context/design-chat'
@@ -63,7 +63,7 @@ const attrs = useAttrs()
 const styles = tv(layerTreeTheme)()
 provideLayerTreeUI(() => ui)
 const store = useEditorStore()
-const { canvasMenu } = useMenuModel()
+const { canvasMenu } = useDesignMenus()
 const readChatContext = useDesignChatContext()
 const chatContext = shallowRef<FloatingChatContext>()
 const viewport = useTemplateRef<HTMLElement>('viewport')
@@ -122,7 +122,10 @@ function onLayerRightClick(e: MouseEvent) {
     : undefined
   chatContext.value = undefined
   if (!id) return
-  if (!store.state.selectedIds.has(id)) store.select([id])
+  if (!store.state.selectedIds.has(id)) {
+    store.exitContainers()
+    store.select([id])
+  }
   chatContext.value = readChatContext([...store.state.selectedIds])
 }
 

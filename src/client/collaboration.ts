@@ -217,6 +217,15 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
   void connect()
   return {
     doc, participants, connected, pending, ready, error, connect, flush, publishPointer, clearPointer,
+    // The graph sync publishes embedded images when the layer is created.
+    // Referenced Figma images arrive later, without a second layer edit.
+    shareImages(images: ReadonlyMap<string, Uint8Array>) {
+      if (stopped || !images.size) return
+      const storage = shared.getMap<Uint8Array>('images')
+      shared.transact(() => {
+        for (const [hash, data] of images) if (!storage.has(hash)) storage.set(hash, data)
+      })
+    },
     dispose() {
       stopped = true
       clearTimeout(retry)

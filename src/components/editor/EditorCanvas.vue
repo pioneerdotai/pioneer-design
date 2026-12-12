@@ -7,7 +7,7 @@ import { useCanvasDrop } from '@open-pencil/vue/canvas/drop'
 import { useCanvasIssueMarkers } from '@open-pencil/vue/canvas/issues'
 import { useCanvas } from '@open-pencil/vue/canvas/surface'
 import { useTextEdit } from '@open-pencil/vue/canvas/text-edit'
-import { useMenuModel } from '@open-pencil/vue/editor/menu-model'
+import { useDesignMenus } from '@/components/editor/clipboard'
 import { toolCursor } from '@open-pencil/vue/editor/tool-cursor'
 import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot } from 'reka-ui'
 import AppContextMenuTrigger from '@/components/ui/menu/AppContextMenuTrigger.vue'
@@ -21,7 +21,8 @@ import { useWorkspaceChrome, type FloatingChatContext } from '../workspace/works
 const { showRulers } = defineProps<{ showRulers: boolean }>()
 const emit = defineEmits<{ ready: []; failed: []; openLint: []; pointer: [x: number, y: number]; pointerLeave: [] }>()
 const editor = useEditorStore()
-const { canvasMenu } = useMenuModel()
+const contextPoint = shallowRef<{ x: number; y: number }>()
+const { canvasMenu } = useDesignMenus(() => contextPoint.value)
 const { hosted } = useWorkspaceChrome()
 const readChatContext = useDesignChatContext()
 const chatContext = shallowRef<FloatingChatContext>()
@@ -59,15 +60,17 @@ function trackPointer(event: PointerEvent) {
 }
 
 function onCanvasContextMenu(event: MouseEvent) {
-  if (!hosted.value) return
+  contextPoint.value = undefined
   const bounds = canvas.value?.getBoundingClientRect()
   if (!bounds || event.target !== canvas.value) {
-    chatContext.value = readChatContext()
+    if (hosted.value) chatContext.value = readChatContext()
     return
   }
   const { x, y } = editor.screenToCanvas(event.clientX - bounds.left, event.clientY - bounds.top)
+  contextPoint.value = { x, y }
   const hit = editor.selectAtPoint(x, y, surface.getRenderer())
-  chatContext.value = readChatContext(hit ? [...editor.state.selectedIds] : [])
+  if (!hit) editor.exitContainers()
+  if (hosted.value) chatContext.value = readChatContext(hit ? [...editor.state.selectedIds] : [])
 }
 
 function onMenuOpen(open: boolean) {

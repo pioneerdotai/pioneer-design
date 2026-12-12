@@ -23,6 +23,7 @@ jobs:
       - run: apt-get update && apt-get install -y --no-install-recommends python3
       - run: bun run typecheck
       - run: bun run test:collaboration
+      - run: bun run test:clipboard
       - run: bun run build:pioneer
       - run: bun run package:pioneer
       - run: bun run verify:pioneer

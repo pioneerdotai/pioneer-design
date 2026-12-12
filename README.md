@@ -24,6 +24,7 @@ cluster for initializing an empty data directory.
 ```sh
 bun run typecheck
 bun run test:collaboration
+bun run test:clipboard
 bun run build:pioneer
 bun run package:pioneer
 bun run verify:pioneer
@@ -52,3 +53,22 @@ storage are wired through `src/components/editor`, `src/client`, and `src/server
 When upgrading, align all OpenPencil versions, review the Vue patch and copied
 components, and run typecheck, collaboration tests, and the production build.
 Third-party notices are in `licenses`.
+
+## Editor clipboard
+
+Copy, cut and paste use the system clipboard. The Edit menu and the context
+menus on the canvas and layer tree share the same commands. On the canvas,
+Paste here uses the point where the menu opened. Use Ctrl (⌘ on macOS) with
+Shift+R to replace the selection, Alt+C/V to copy or paste properties,
+and Shift+C to copy a PNG at 2×.
+
+Use a secure browser context or a Pioneer build with one-time clipboard
+permissions for custom Paste commands. Denying a read leaves the document
+unchanged. A web fragment first pastes as text with links. Choose Paste as
+layers to import its layout while the pasted text is still selected.
+
+Figma can put image references on the clipboard. Design requests missing
+images using only the Figma file key and image hashes. The server downloads
+publicly accessible images and checks the bytes against the hashes. Private
+or expired links leave the layers in place with a warning. Downloads are
+limited to 8 MiB per image and 16 MiB of resolved images per paste.

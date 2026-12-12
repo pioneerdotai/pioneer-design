@@ -20,9 +20,10 @@ import AssetThumbnail from '../assets-panel/AssetThumbnail.vue'
 import { tv } from 'tailwind-variants'
 import splitterTheme from '@/theme/splitter'
 import WorkspaceHeader from '../workspace/WorkspaceHeader.vue'
+import { provideClipboard } from './clipboard'
 import { provideDesignChatContext } from './context/design-chat'
 
-const { doc, hydrated } = defineProps<{
+const { doc, hydrated, leaving } = defineProps<{
   doc: DocumentInfo; saveStatus: string; participants: DesignParticipant[]; leaving: boolean;
   hydrated: boolean; download?: () => Promise<void>; error: string;
 }>()
@@ -33,7 +34,10 @@ const { getCommand } = useEditorCommands()
 const { enabled: canUndo, run: undo } = getCommand('edit.undo')
 const { enabled: canRedo, run: redo } = getCommand('edit.redo')
 const previewKey = 'Mod+Alt+Enter'
+const { shortcuts, notice, dismiss, convert, common } = provideClipboard(editor, () => hydrated && !leaving)
+const menuLabels = useMessages('menu')
 useEditorKeyboard({ shortcuts: [
+  ...shortcuts,
   { id: 'toggle-preview', keys: previewKey, view: true, run: () => editor.togglePlay() },
 ] })
 const editorLabels = useMessages('editor')
@@ -134,6 +138,11 @@ watch([ready, () => hydrated], ([canvasReady, sceneReady]) => {
         </SplitterPanel>
       </template>
     </SplitterGroup>
+    <div v-if="notice" role="status" class="clipboard-notice">
+      <span>{{ notice.message }}</span>
+      <button v-if="notice.offer?.current()" class="font-medium underline" @click="convert">{{ menuLabels.pasteAsLayers }}</button>
+      <IconButton size="sm" :label="common.dismiss" @click="dismiss"><X class="size-4" /></IconButton>
+    </div>
     <VariablesDialog v-if="variablesOpen" v-model:open="variablesOpen" />
   </div>
 </template>

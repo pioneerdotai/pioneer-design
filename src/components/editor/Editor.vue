@@ -9,6 +9,7 @@ import { SceneGraph } from '@open-pencil/scene-graph'
 import { tryParseColor } from '@open-pencil/scene-graph/color'
 import type { DocumentInfo } from '../../shared/documents'
 import { makeFig } from '../../client/fig'
+import { fetchFigmaImages } from '../../client/figma-images'
 import { joinDesign } from '../../client/collaboration'
 import { usePioneerTheme } from '../../client/pioneer-theme'
 import { workspaceTools } from '@/components/icons'
@@ -22,7 +23,16 @@ const firstPage = graph.getPages()[0]
 if (!firstPage) throw new Error('This design has no pages.')
 const state = reactive(createDefaultEditorState(firstPage.id))
 state.documentName = opening.title
-const editor = createEditor({ graph, state, icons: designIcons, loadFont, shaderRasterizer: createShaderRasterizer() })
+const clipboardImages = new AbortController()
+async function resolveFigmaClipboardImages(key: string, hashes: string[]): Promise<ReadonlyMap<string, Uint8Array>> {
+  const images = await fetchFigmaImages(key, hashes, clipboardImages.signal)
+  if (clipboardImages.signal.aborted) return new Map()
+  collaboration.shareImages(images)
+  return images
+}
+const editor = createEditor({
+  graph, state, icons: designIcons, loadFont, shaderRasterizer: createShaderRasterizer(), resolveFigmaClipboardImages,
+})
 // The menu asks these two capabilities even when editing is unavailable.
 const { canArrangeNodes, canAutoArrangeNodes } = editor
 editor.canArrangeNodes = ids => !state.hostRestrictions.readOnly && canArrangeNodes(ids)
@@ -107,6 +117,7 @@ function unload(event: BeforeUnloadEvent) {
 window.addEventListener('keydown', shortcut)
 window.addEventListener('beforeunload', unload)
 onBeforeUnmount(() => {
+  clipboardImages.abort()
   collaboration.dispose()
   window.removeEventListener('keydown', shortcut)
   window.removeEventListener('beforeunload', unload)

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test:clipboard": "bun test tests/clipboard.test.ts",
     "test:collaboration": "bun test tests/scene-sync.test.ts tests/document-journal.test.ts",
     "typecheck": "vue-tsc --noEmit",
     "start": "node packaging/start.mjs",
@@ -34,7 +35,9 @@
     "@open-pencil/core": "0.18.0",
     "@open-pencil/design-jsx": "0.18.0",
     "@open-pencil/dom-css": "0.18.0",
+    "@open-pencil/fig": "0.18.0",
     "@open-pencil/kiwi": "0.18.0",
+    "@open-pencil/mermaid": "0.18.0",
     "@open-pencil/scene-graph": "0.18.0",
     "@open-pencil/std": "0.18.0",
     "@open-pencil/theme": "0.18.0",

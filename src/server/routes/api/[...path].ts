@@ -1,6 +1,7 @@
 import { defineHandler } from 'nitro'
 import { buildFigKiwi, loadFigDataCompressor } from '@open-pencil/kiwi/fig/container'
 import { limit, maxTitleLength, type DocumentAction } from '../../../shared/documents'
+import { figmaImages } from '../../figma-images'
 import { getDatabase } from '../../db/database'
 import {
   createDocument, getDocumentContent, listDocuments, purgeDocument, requireDocument, updateDocument,
@@ -83,6 +84,8 @@ export default defineHandler(async (event) => {
     }
     if (path === 'mcp') return await (await import('../../mcp/handler')).handleMcp(request)
     const actor = await authenticateUser(request)
+    if (path === 'figma-images' && method === 'POST')
+      return figmaImages(JSON.parse(new TextDecoder().decode(await bytes(request))))
     if (path === 'icon-preferences' && method === 'GET')
       return json(await accessIconPreferences(actor.directory, actor.userId))
     if (path === 'icon-preferences' && method === 'PATCH') {

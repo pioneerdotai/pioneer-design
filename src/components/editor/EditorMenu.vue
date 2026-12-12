@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMessages } from '@open-pencil/vue/i18n'
-import { useMenuModel } from '@open-pencil/vue/editor/menu-model'
+import { useDesignMenus } from '@/components/editor/clipboard'
 import { ref } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import {
@@ -14,7 +14,7 @@ import MenuItems from './MenuItems.vue'
 const { download } = defineProps<{ disabled?: boolean; download?: () => Promise<void> }>()
 const emit = defineEmits<{ save: []; back: []; failed: [message: string] }>()
 const menus = useMessages('menu')
-const { appMenu } = useMenuModel()
+const { appMenu } = useDesignMenus()
 const downloading = ref(false)
 
 async function downloadFig() {
