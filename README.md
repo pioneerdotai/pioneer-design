@@ -26,6 +26,7 @@ bun run typecheck
 bun run lint
 bun run test:collaboration
 bun run test:clipboard
+bun run test:editor
 bun run build:pioneer
 bun run package:pioneer
 bun run verify:pioneer

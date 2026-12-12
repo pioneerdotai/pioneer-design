@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowReactive, ref, watch, watchEffect } from 'vue'
 import { createDefaultEditorState, createEditor } from '@open-pencil/core'
 import { createShaderRasterizer } from '@open-pencil/vue/canvas/surface'
 import { designIcons } from '@/shared/design-icons'
@@ -22,7 +22,7 @@ const graph = new SceneGraph()
 const emit = defineEmits<{ back: [] }>()
 const firstPage = graph.getPages()[0]
 if (!firstPage) throw new Error('This design has no pages.')
-const state = reactive(createDefaultEditorState(firstPage.id))
+const state = shallowReactive(createDefaultEditorState(firstPage.id))
 state.documentName = opening.title
 const clipboardImages = new AbortController()
 async function resolveFigmaClipboardImages(key: string, hashes: string[]): Promise<ReadonlyMap<string, Uint8Array>> {

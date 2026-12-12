@@ -25,6 +25,7 @@ jobs:
       - run: bun run lint
       - run: bun run test:collaboration
       - run: bun run test:clipboard
+      - run: bun run test:editor
       - run: bun run build:pioneer
       - run: bun run package:pioneer
       - run: bun run verify:pioneer

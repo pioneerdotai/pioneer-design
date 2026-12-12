@@ -24,6 +24,7 @@ import FillSection from '@/components/properties/FillSection.vue'
 import LayoutGridSection from '@/components/properties/layout/guides/LayoutGridSection.vue'
 import LayoutSection from '@/components/properties/layout/LayoutSection.vue'
 import MaskSection from '@/components/properties/MaskSection.vue'
+import DocumentSection from '@/components/properties/DocumentSection.vue'
 import PageSection from '@/components/properties/PageSection.vue'
 import PositionSection from '@/components/properties/PositionSection.vue'
 import ScaleSection from '@/components/properties/ScaleSection.vue'
@@ -56,7 +57,6 @@ const checkMessages = useMessages('design-check')
 const tabStyles = tv(propertiesTabsTheme)()
 const CodePanel = defineAsyncComponent(() => import('../code/CodePanel.vue'))
 const DesignCheckPanel = defineAsyncComponent(() => import('@/components/design-check/DesignCheckPanel.vue'))
-const showRulers = defineModel<boolean>('showRulers', { required: true })
 const active = defineModel<string>('tab', { required: true })
 const selected = computed(() => {
   void editor.state.sceneVersion
@@ -83,7 +83,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
         <TabsTrigger value="lint" :class="tabStyles.trigger()" :aria-label="checkMessages.tab">
           <icon-lucide-list-checks :class="tabStyles.icon()" />
         </TabsTrigger>
-        <ZoomDropdown v-model:show-rulers="showRulers" />
+        <ZoomDropdown />
       </TabsList>
 
       <TabsContent value="design" :inert="editor.state.hostRestrictions.readOnly" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scrollbar-thin">
@@ -143,6 +143,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
         </template>
         <template v-else>
           <PageSection />
+          <DocumentSection v-if="!editor.state.hostRestrictions.readOnly" />
           <VariablesSection @open-dialog="emit('openVariables')" />
         </template>
         <ExportSection />

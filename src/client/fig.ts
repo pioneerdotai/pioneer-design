@@ -3,11 +3,11 @@ import { exportFigFile, parseFigFile, setFigCanvasCompressor } from '@open-penci
 import { SceneGraph } from '@open-pencil/scene-graph'
 import { api } from './client-api'
 
-setFigCanvasCompressor(async ({ schemaDeflated, kiwiData, figKiwiVersion = 101 }) => {
+setFigCanvasCompressor(async ({ schemaDeflated, kiwiData, compressionLevel = 3, figKiwiVersion = 101 }) => {
   const body = new Uint8Array(schemaDeflated.length + kiwiData.length)
   body.set(schemaDeflated)
   body.set(kiwiData, schemaDeflated.length)
-  const response = await api(`compress?schema=${schemaDeflated.length}&version=${figKiwiVersion}`, {
+  const response = await api(`compress?schema=${schemaDeflated.length}&version=${figKiwiVersion}&level=${compressionLevel}`, {
     method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body,
   })
   return new Uint8Array(await response.arrayBuffer())

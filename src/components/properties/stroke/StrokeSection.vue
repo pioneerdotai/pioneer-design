@@ -10,7 +10,6 @@ import { applySolidStrokeColor, applyStrokePaint } from '@open-pencil/vue/contro
 import { MIXED, useNodeProps } from '@open-pencil/vue/controls/node-props'
 import { useOkHCL } from '@open-pencil/vue/controls/okhcl'
 import { useStrokeControls } from '@open-pencil/vue/controls/stroke'
-import { useMessages } from '@open-pencil/vue/i18n'
 import {
   BindableValueRoot,
   type BindableValueActions
@@ -27,7 +26,8 @@ import {
   commitPaintMutation,
   paintBindingTargets
 } from '@/components/properties/paint/binding'
-import { useGradientEditing } from '@/components/properties/paint/gradient-edit'
+import DeletedVariableMark from '@/components/properties/paint/DeletedVariableMark.vue'
+import { useGradientEditing } from '@/components/properties/paint/edit/gradient'
 import { createStrokeOkhclAdapter } from '@/components/properties/paint/okhcl'
 import PaintValue from '@/components/properties/paint/PaintValue.vue'
 import PropertyListRoot from '@/components/properties/PropertyListRoot.vue'
@@ -43,6 +43,8 @@ const {
   options: styleOptions,
   update: updateStyle
 } = useSharedStylePicker('stroke')
+
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import StrokeSettingsPopover from './StrokeSettingsPopover.vue'
 
@@ -172,7 +174,12 @@ function onToggleSides(nodes: readonly SceneNode[]) {
             @update:opacity="actions.patch(index, { opacity: $event })"
           >
             <template #preview>
+              <DeletedVariableMark
+                v-if="binding.variable?.deleted"
+                :label="panels.variableDeleted"
+              />
               <FillPicker
+                v-else
                 :label="panels.stroke"
                 :fill="displayStroke(stroke, binding.resolvedValue)"
                 :okhcl="

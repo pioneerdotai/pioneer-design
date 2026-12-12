@@ -11,14 +11,16 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useEditorCommands } from '@open-pencil/vue/editor/commands'
 import { useMessages } from '@open-pencil/vue/i18n'
 
+import { editorPreferences, setMinimapShown } from '@/client/editor-preferences'
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import AppDropdownMenuRoot from '@/components/ui/menu/AppDropdownMenuRoot.vue'
 import { menuItem, useMenuUI } from '@/components/ui/menu/menu'
 import MenuScrollArea from '@/components/ui/menu/MenuScrollArea.vue'
 
-const showRulers = defineModel<boolean>('showRulers', { required: true })
+const { paneId } = defineProps<{ paneId?: string }>()
 
 const store = useEditorStore()
+const settings = useMessages('settings')
 const { getCommand } = useEditorCommands()
 const menuText = useMessages('menu')
 const commands = useMessages('commands')
@@ -32,7 +34,7 @@ const inputValue = ref('')
 const menuCls = useMenuUI({ content: 'min-w-52' })
 const itemCls = menuItem({ justify: 'start', class: 'relative pl-7' })
 
-const zoom = computed(() => store.state.zoom)
+const zoom = computed(() => (paneId ? store.getPaneView(paneId)?.zoom : undefined) ?? store.state.zoom)
 
 function zoomPercent() {
   return Math.round(zoom.value * 100)
@@ -57,7 +59,7 @@ function cancelInput() {
 }
 
 function toggleRulers() {
-  showRulers.value = !showRulers.value
+  store.state.showRulers = !store.state.showRulers
   store.requestRepaint()
 }
 
@@ -84,10 +86,11 @@ const ZOOM_PRESETS = [
 ]
 
 function isActivePreset(level: number) {
-  return Math.abs(store.state.zoom - level) < 0.005
+  return Math.abs(zoom.value - level) < 0.005
 }
 
 watch(open, (v) => {
+  if (v && paneId) store.setActivePane(paneId)
   if (!v) editing.value = false
 })
 </script>
@@ -170,7 +173,7 @@ watch(open, (v) => {
           <DropdownMenuItem
             :class="itemCls"
             @select.prevent="
-              store.state.snappingPreferences.pixelGrid = !store.state.snappingPreferences.pixelGrid
+              store.state.snappingPreferences = { ...store.state.snappingPreferences, pixelGrid: !store.state.snappingPreferences.pixelGrid }
             "
           >
             <icon-lucide-check
@@ -179,8 +182,15 @@ watch(open, (v) => {
             />
             <span class="flex-1">{{ menuText.snapToPixelGrid }}</span>
           </DropdownMenuItem>
+          <DropdownMenuItem :class="itemCls" @select.prevent="setMinimapShown(!editorPreferences.showMinimap)">
+            <icon-lucide-check v-if="editorPreferences.showMinimap" class="absolute inset-s-2 size-3.5" />
+            <span>{{ menuText.minimap }}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem :class="itemCls" @select="store.settingsOpen.value = true">
+            {{ settings.editing }}…
+          </DropdownMenuItem>
           <DropdownMenuItem :class="itemCls" @select.prevent="toggleRulers">
-            <icon-lucide-check v-if="showRulers" class="absolute inset-s-2 size-3.5" />
+            <icon-lucide-check v-if="store.state.showRulers" class="absolute inset-s-2 size-3.5" />
             <span class="flex-1">{{ panels.rulers }}</span>
           </DropdownMenuItem>
         </MenuScrollArea>

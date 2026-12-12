@@ -1,8 +1,10 @@
 import { uniq } from 'es-toolkit'
+import { editorDefaults } from '../shared/editor-preferences'
 import { computed } from 'vue'
 import { usePioneerStorage } from './pioneer-storage'
 
 const preferences = usePioneerStorage('icon-preferences', {
+  ...editorDefaults,
   recentIcons: [] as string[],
   lastIconSet: '',
   layerLayout: null as string | null,
@@ -24,4 +26,12 @@ export function rememberIcon(name: string) {
 export const layerLayoutStorage = {
   getItem: () => preferences.values.layerLayout,
   setItem: (_key: string, value: string) => preferences.set('layerLayout', value),
+}
+
+export const editorPreferences = preferences.values
+export const setEditorPreference = preferences.set
+export const setMinimapShown = (show: boolean) => preferences.set('showMinimap', show)
+export const workspaceLayoutStorage = {
+  getItem: () => preferences.values.workspaceLayout,
+  setItem: (_key: string, value: string) => preferences.set('workspaceLayout', value),
 }

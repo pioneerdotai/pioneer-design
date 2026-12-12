@@ -110,3 +110,36 @@ test.each([1, 2])('concurrent deletion and addition preserve token order and bin
     origin.close()
   }
 })
+
+test('color conversion, undo and FIG compression follow the document across peers', async () => {
+  const source = replica()
+  const { editor } = source
+  const graph = editor.graph
+  const color = { r: 0.2, g: 0.4, b: 0.6, a: 1 }
+  const layer = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+    fills: [{ type: 'SOLID', color, opacity: 1, visible: true }],
+  })
+  source.binding.share()
+  const peer = replica(Y.encodeStateAsUpdate(source.doc))
+  const sync = async () => {
+    await Promise.resolve()
+    Y.applyUpdate(peer.doc, Y.encodeStateAsUpdate(source.doc, Y.encodeStateVector(peer.doc)))
+  }
+  try {
+    editor.setFigCompression('smallest')
+    await editor.setDocumentColorSpace('display-p3', 'convert')
+    await sync()
+    const remote = peer.editor.graph
+    expect(peer.editor.figCompression()).toBe('smallest')
+    expect(remote.documentColorSpace).toBe('display-p3')
+    expect(remote.getNode(layer.id)?.fills[0].color.b).not.toBeCloseTo(0.6, 4)
+    editor.undoAction()
+    await sync()
+    expect(remote.documentColorSpace).toBe('srgb')
+    expect(remote.getNode(layer.id)?.fills[0].color.b).toBeCloseTo(0.6, 4)
+    expect(peer.editor.figCompression()).toBe('smallest')
+  } finally {
+    peer.close()
+    source.close()
+  }
+})

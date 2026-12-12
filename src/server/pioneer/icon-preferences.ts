@@ -3,9 +3,18 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ICON_NAME } from '@open-pencil/scene-graph/icons'
 import { z } from 'zod'
+import { editorDefaults, zoomSpeeds } from '../../shared/editor-preferences'
 import { withDocument } from '../collaboration/room'
 
 export const iconPreferences = z.object({
+  workspaceLayout: z.string().max(8192).nullable().optional(),
+  zoomSpeed: z.literal(zoomSpeeds).optional(),
+  showMinimap: z.boolean().optional(),
+  snapping: z.object({ geometry: z.boolean(), objects: z.boolean(), pixelGrid: z.boolean() }).optional(),
+  onlineFonts: z.boolean().optional(),
+  fontProviders: z.object({
+    google: z.boolean(), fontsource: z.boolean(), bunny: z.boolean(), fontshare: z.boolean(),
+  }).optional(),
   recentIcons: z.array(z.string().max(160).regex(ICON_NAME)).max(24),
   layerLayout: z.string().max(8192).nullable(),
   lastIconSet: z.string().max(80).regex(/^[a-z0-9-]*$/),
@@ -21,7 +30,7 @@ export async function accessIconPreferences(directory: string, userId: string, p
       return '{}'
     })
     const existing = iconPreferences.safeParse(JSON.parse(raw))
-    const state = { ...(existing.success ? existing.data : { recentIcons: [], lastIconSet: '', layerLayout: null }), ...patch }
+    const state = { ...editorDefaults, ...(existing.success ? existing.data : { recentIcons: [], lastIconSet: '', layerLayout: null }), ...patch }
     if (!patch) return state
 
     await mkdir(folder, { recursive: true, mode: 0o700 })

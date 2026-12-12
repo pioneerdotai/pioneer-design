@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint --deny-warnings src tests scripts packaging vite.config.ts drizzle.config.ts",
+    "test:editor": "bun test tests/editor.test.ts",
     "test:clipboard": "bun test tests/clipboard.test.ts",
     "test:collaboration": "bun test tests/scene-sync.test.ts tests/document-journal.test.ts",
     "typecheck": "vue-tsc --noEmit",
@@ -78,6 +79,7 @@
     "vue-tsc": "^3.4.1"
   },
   "patchedDependencies": {
+    "unifont@1.0.3": "patches/unifont@1.0.3.patch",
     "@open-pencil/vue@0.18.0": "patches/@open-pencil%2Fvue@0.18.0.patch",
     "@tanstack/vue-router@1.170.43": "patches/@tanstack%2Fvue-router@1.170.43.patch",
     "@tanstack/router-core@1.172.0": "patches/@tanstack%2Frouter-core@1.172.0.patch"

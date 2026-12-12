@@ -11,8 +11,8 @@ import { getDocumentContent, storeLiveCheckpoint, storeLiveUpdate } from '../db/
 import type { Database } from '../db/database'
 import { RequestError, type Actor } from '../pioneer/auth'
 
-setFigCanvasCompressor(async ({ schemaDeflated, kiwiData, figKiwiVersion = 101 }) =>
-  buildFigKiwi(schemaDeflated, kiwiData, figKiwiVersion, await loadFigDataCompressor(3)))
+setFigCanvasCompressor(async ({ schemaDeflated, kiwiData, compressionLevel = 3, figKiwiVersion = 101 }) =>
+  buildFigKiwi(schemaDeflated, kiwiData, figKiwiVersion, await loadFigDataCompressor(compressionLevel)))
 
 type Peer = { send: (message: ServerMessage) => void; close: () => void; participant: Participant }
 type Room = {

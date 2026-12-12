@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, type ComponentPublicInstance } from 'vue'
 
-import { loadShaderCatalog, shaderEffectLabel, type ShaderDefinition } from '@open-pencil/core/shaders'
+import {
+  loadShaderCatalog,
+  shaderEffectLabel,
+  type ShaderDefinition
+} from '@open-pencil/core/shaders'
 import type { ShaderPreset } from '@open-pencil/scene-graph/shaders'
 import { canDrawShaders } from '@open-pencil/vue/canvas/surface'
 import {
   addShaderEffect,
   DEFAULT_SHADER_EFFECT,
+  DEFAULT_SHADER_FILTER,
   moveShaderEffect,
   parseShaderPreset,
   removeShaderEffect,
@@ -17,6 +22,7 @@ import {
 import { useMessages } from '@open-pencil/vue/i18n'
 import { useFlatReorderDrag } from '@open-pencil/vue/shared/drag'
 
+import { useShaderEditing, type ShaderTarget } from '@/components/fill-picker/shader/shader-edit'
 import ShaderEffectControls from '@/components/fill-picker/shader/ShaderEffectControls.vue'
 import ShaderEffectThumb from '@/components/fill-picker/shader/ShaderEffectThumb.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
@@ -29,14 +35,23 @@ import PanelItemRow from '@/components/ui/panel/PanelItemRow.vue'
 import AppCombobox from '@/components/ui/select/AppCombobox.vue'
 
 /**
- * Edits a shader paint's preset as the properties panel edits effects: a list of the shader's
- * effects, top first, each with its type and settings, reordered by dragging; and the preset as
- * JSON, which also takes a preset copied from shaders.com.
+ * Edits a shader's preset as the properties panel edits effects: a list of the shader's effects,
+ * top first, each with its type and settings, reordered by dragging; and the preset as JSON,
+ * which also takes a preset copied from shaders.com.
  */
-const { preset, preview = null } = defineProps<{
+const {
+  preset,
+  preview = null,
+  filters = false,
+  target = null
+} = defineProps<{
   preset: ShaderPreset
   /** The shader's saved frame, shown above its effects as an image fill shows its image. */
   preview?: string | null
+  /** Whether it is a Shader effect's, which offers only effects that change the layer beneath. */
+  filters?: boolean
+  /** Which shader of the selected layer this is, whose open effect the canvas shows handles of. */
+  target?: ShaderTarget | null
 }>()
 const emit = defineEmits<{ update: [preset: ShaderPreset] }>()
 const panels = useMessages('panels')
@@ -51,12 +66,14 @@ onMounted(async () => {
 const effectsByName = computed(() => new Map(catalog.value.map((effect) => [effect.name, effect])))
 
 const effectOptions = computed(() =>
-  catalog.value.map((effect) => ({
-    value: effect.name,
-    label: shaderEffectLabel(effect.name),
-    group: effect.category,
-    description: effect.description
-  }))
+  catalog.value
+    .flatMap((effect) => (filters && !effect.filter ? [] : [effect]))
+    .map((effect) => ({
+      value: effect.name,
+      label: shaderEffectLabel(effect.name),
+      group: effect.category,
+      description: effect.description
+    }))
 )
 
 /** The effects top first, as the panel lists layers: the last one drawn is on top. */
@@ -72,9 +89,10 @@ const rows = computed(() =>
 )
 
 const expanded = ref<number | null>(null)
+useShaderEditing(() => target, expanded)
 
 function add() {
-  emit('update', addShaderEffect(preset, DEFAULT_SHADER_EFFECT))
+  emit('update', addShaderEffect(preset, filters ? DEFAULT_SHADER_FILTER : DEFAULT_SHADER_EFFECT))
   expanded.value = preset.components.length
 }
 
@@ -91,6 +109,8 @@ function setType(index: number, type: string) {
 
 const reorder = useFlatReorderDrag({
   items: () => rows.value,
+  // An effect drags by its row; its settings below take their own drags, such as a stop's.
+  handle: '[data-slot="item-row"]',
   // Rows run top first, so a row's place counts from the end of the preset's list.
   onMove: (id, target) => {
     const from = Number(id)
@@ -128,7 +148,9 @@ function applyJSON() {
 
 <template>
   <div class="flex flex-col gap-2" data-test-id="shader-fill-picker">
+    <!-- A Shader effect shows on the layer itself, which the canvas draws through it. -->
     <div
+      v-if="!filters"
       class="flex aspect-square items-center justify-center overflow-hidden rounded border border-border bg-panel-secondary"
       data-test-id="shader-preview"
     >

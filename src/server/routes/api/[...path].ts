@@ -1,6 +1,8 @@
 import { defineHandler } from 'nitro'
+import { readBoundedBody } from '@open-pencil/core/io/remote'
 import { buildFigKiwi, loadFigDataCompressor } from '@open-pencil/kiwi/fig/container'
 import { limit, maxTitleLength, type DocumentAction } from '../../../shared/documents'
+import { catalogSource } from '../../../shared/font-catalogs'
 import { figmaImages } from '../../figma-images'
 import { getDatabase } from '../../db/database'
 import {
@@ -84,6 +86,18 @@ export default defineHandler(async (event) => {
     }
     if (path === 'mcp') return await (await import('../../mcp/handler')).handleMcp(request)
     const actor = await authenticateUser(request)
+    const catalog = catalogSource(path, params)
+    if (catalog && method === 'GET') {
+      // Ask for the WOFF2 stylesheet, independently of the user's WebView and request headers.
+      const response = await fetch(catalog, {
+        headers: { 'User-Agent': 'Mozilla/5.0 AppleWebKit/537.36 Chrome/121.0.0.0 Safari/537.36' },
+        redirect: 'error', signal: AbortSignal.timeout(10_000),
+      })
+      if (!response.ok) return failure('Google Fonts catalog unavailable.', 502)
+      return new Response(Uint8Array.from(await readBoundedBody(response, limit)), {
+        headers: { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' },
+      })
+    }
     if (path === 'figma-images' && method === 'POST')
       return figmaImages(JSON.parse(new TextDecoder().decode(await bytes(request))))
     if (path === 'icon-preferences' && method === 'GET')
@@ -96,11 +110,13 @@ export default defineHandler(async (event) => {
     const db = await getDatabase(actor.directory)
     if (path === 'compress' && method === 'POST') {
       const raw = await bytes(request)
+      const level = Number(params.get('level') ?? 3)
+      if (![3, 9, 19].includes(level)) return failure('Invalid .fig compression level.')
       const schema = Number(params.get('schema'))
       const version = Number(params.get('version'))
       if (!Number.isSafeInteger(schema) || schema < 1 || schema >= raw.length ||
           !Number.isSafeInteger(version) || version < 1 || version > 65535) return failure('Invalid .fig compression request.')
-      return new Response(Uint8Array.from(buildFigKiwi(raw.subarray(0, schema), raw.subarray(schema), version, await loadFigDataCompressor(3))))
+      return new Response(Uint8Array.from(buildFigKiwi(raw.subarray(0, schema), raw.subarray(schema), version, await loadFigDataCompressor(level))))
     }
     if (path === 'documents' && method === 'GET') {
       return json(await listDocuments(db, actor.userId, params.get('includeTrash') === '1'))

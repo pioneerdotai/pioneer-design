@@ -69,6 +69,7 @@
     "@tanstack/vue-router@1.170.43": "patches/@tanstack%2Fvue-router@1.170.43.patch",
     "@tanstack/router-core@1.172.0": "patches/@tanstack%2Frouter-core@1.172.0.patch",
     "@open-pencil/vue@0.18.0": "patches/@open-pencil%2Fvue@0.18.0.patch",
+    "unifont@1.0.3": "patches/unifont@1.0.3.patch",
   },
   "packages": {
     "@acemir/cssom": ["@acemir/cssom@0.10.1", "", {}, "sha512-VvOfZi5LYoDC4LG51nMG7J9Gw3qOA3augqsQDCk6ZJ1XmNsRBppfIhOfqlrfDrM319e2ueouDhyH+RAfCce1Qg=="],

@@ -91,6 +91,7 @@ function selectSection(next: Section) {
 
 function open(design: DocumentInfo) {
   void run(async () => {
+    await loadEditorPreferences()
     const info: DocumentInfo = await (await api(`documents/${design.id}`)).json()
     if (info.deletedAt) throw new Error('Design is in the trash.')
     active.value = info
@@ -98,6 +99,7 @@ function open(design: DocumentInfo) {
 }
 
 async function create(file?: File) {
+  await loadEditorPreferences()
   if (file && (!/\.fig$/i.test(file.name) || file.size > limit)) throw new Error('Select a .fig file up to 8 MiB.')
   const name = (file ? file.name.replace(/\.fig$/i, '').slice(0, maxTitleLength) : title.value).trim()
   if (!name) throw new Error('Enter a design name.')
