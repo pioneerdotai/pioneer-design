@@ -1,0 +1,12 @@
+diff --git a/object.js b/object.js
+--- a/object.js
++++ b/object.js
+@@ -148,6 +148,8 @@
+ export const deepFreeze = (o) => {
++  // Yjs checks nested FIG data in development. Typed arrays with elements cannot be frozen.
++  if (ArrayBuffer.isView(o) && o.byteLength > 0 && !(o instanceof DataView)) return o
+   for (const key in o) {
+     const c = o[key]
+     if (typeof c === 'object' || typeof c === 'function') {
+       deepFreeze(o[key])
+     }

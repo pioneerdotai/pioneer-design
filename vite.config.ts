@@ -16,6 +16,8 @@ export default defineConfig({
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '**/.git/**', '**/credential.json', '**/.data/**'] },
   },
   resolve: { dedupe: ['yjs', '@open-pencil/scene-graph'], alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // The FIG worker loads this CommonJS module outside Vite's initial dependency scan.
+  optimizeDeps: { include: ['postcss-value-parser'] },
   ssr: { external: ['@electric-sql/pglite'] },
   plugins: [
     tanstackStart(),

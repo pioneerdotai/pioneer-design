@@ -26,6 +26,8 @@ jobs:
       - run: bun run test:collaboration
       - run: bun run test:clipboard
       - run: bun run test:editor
+      - run: bun run playwright install --with-deps --only-shell chromium
+      - run: bun run test:browser
       - run: bun run build:pioneer
       - run: bun run package:pioneer
       - run: bun run verify:pioneer

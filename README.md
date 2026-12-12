@@ -27,6 +27,8 @@ bun run lint
 bun run test:collaboration
 bun run test:clipboard
 bun run test:editor
+bun run playwright install --only-shell chromium
+bun run test:browser
 bun run build:pioneer
 bun run package:pioneer
 bun run verify:pioneer
@@ -55,6 +57,33 @@ storage are wired through `src/components/editor`, `src/client`, and `src/server
 When upgrading, align all OpenPencil versions, review the Vue patch and copied
 components, and run typecheck, collaboration tests, and the production build.
 Third-party notices are in `licenses`.
+
+## Browser checks
+
+Playwright starts Design on a temporary loopback port without Pioneer. Each run
+uses a fresh project copy, PGlite database and preferences. The server reads
+dependencies from the checkout and removes the temporary project on shutdown.
+Each test opens a new document. The font test serves a local copy of EB Garamond
+from the pinned test dependency, so it can check OpenType and font recovery offline.
+
+Pull requests to `main` run the full Chromium suite. Each test title includes
+the matching Sheets IDs. Related steps can share a test, so filtering by one
+ID also runs the other steps in that test. To filter by ID or run WebKit locally, use
+
+```sh
+bun run test:browser --grep CV-02
+bun run playwright install webkit
+bun run test:browser --browser webkit
+```
+
+On Linux, add `--with-deps` to the browser installation command to install
+system libraries. Failed runs keep traces and screenshots in `test-results/`.
+Use `bun run playwright show-trace <path-to-trace.zip>` to inspect a failure.
+See [AGENTS.md](AGENTS.md) for the acceptance and reporting rules.
+
+The lib0 patch lets Yjs freeze the surrounding records in development while
+leaving nonempty typed arrays in imported FIG text data intact. The browser
+check for TX-08 opens a downloaded checklist through the collaboration server.
 
 ## Editor clipboard
 

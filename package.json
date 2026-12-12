@@ -9,6 +9,7 @@
     "build": "vite build",
     "lint": "oxlint --deny-warnings src tests scripts packaging vite.config.ts drizzle.config.ts",
     "test:editor": "bun test tests/editor.test.ts",
+    "test:browser": "playwright test --config tests/browser/playwright.config.ts",
     "test:clipboard": "bun test tests/clipboard.test.ts",
     "test:collaboration": "bun test tests/scene-sync.test.ts tests/document-journal.test.ts",
     "typecheck": "vue-tsc --noEmit",
@@ -63,7 +64,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@expo-google-fonts/eb-garamond": "0.4.3",
     "@iconify-json/lucide": "1.2.165",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "6.1.1",
@@ -79,6 +82,7 @@
     "vue-tsc": "^3.4.1"
   },
   "patchedDependencies": {
+    "lib0@0.2.120": "patches/lib0@0.2.120.patch",
     "unifont@1.0.3": "patches/unifont@1.0.3.patch",
     "@open-pencil/vue@0.18.0": "patches/@open-pencil%2Fvue@0.18.0.patch",
     "@tanstack/vue-router@1.170.43": "patches/@tanstack%2Fvue-router@1.170.43.patch",

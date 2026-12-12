@@ -7,3 +7,4 @@ dist/
 credential.json
 .env*
 .DS_Store
+test-results/

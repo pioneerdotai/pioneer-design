@@ -120,7 +120,8 @@ function setHex(event: Event) {
           class="ms-auto"
           :label="panels.meshMirrorHandles"
           :data-active="mirror || undefined"
-          :aria-pressed="mirror"
+          :active="mirror"
+          toggle
           data-test-id="mesh-mirror"
           @click="mirror = !mirror"
         >
