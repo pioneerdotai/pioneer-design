@@ -4,7 +4,7 @@ import { detectMermaidDiagram } from '@open-pencil/mermaid'
 import type { Vector } from '@open-pencil/scene-graph/primitives'
 import { MAX_SPEC_SOURCE_LENGTH } from '@open-pencil/scene-graph/specs'
 import { messageStores } from '@open-pencil/vue/i18n'
-import { designData, readContents } from './system'
+import { designData, readContents, type Contents } from './system'
 import { pasteWeb, type LayerOffer } from './web'
 
 export type PasteMode = 'paste' | 'replace' | 'layers' | 'pasteProperties'
@@ -23,12 +23,31 @@ function insertionPoint(editor: Editor) {
   return editor.screenToCanvas(width / 2, height / 2)
 }
 
+// SDK imports (especially Mermaid layout) can change selection just before
+// completing. Keep those edits in order without delaying clipboard access.
+const applying = new WeakMap<Editor, Promise<ReturnType<typeof captureTarget> | undefined>>()
+
 export async function paste(editor: Editor, mode: PasteMode, active: () => boolean,
   offer: (action: LayerOffer) => void, here?: Vector, event?: ClipboardEvent) {
   const target = captureTarget(editor)
   const point = here ?? insertionPoint(editor)
-  const contents = await readContents(event)
-  if (!active() || !target()) return
+  const [contents, previous] = await Promise.all([readContents(event), applying.get(editor)])
+  // An ordinary paste may follow the selection created by the last import.
+  // Replacement and styling must still have their original targets.
+  if (!active() || (!target() && !(mode === 'paste' && previous?.()))) return
+  const edit = applyPaste(editor, mode, contents, active, offer, point, here)
+  const finished = edit.then(() => captureTarget(editor), () => undefined)
+  applying.set(editor, finished)
+  try {
+    await edit
+  } finally {
+    if (applying.get(editor) === finished) applying.delete(editor)
+  }
+}
+
+async function applyPaste(editor: Editor, mode: PasteMode, contents: Contents, active: () => boolean,
+  offer: (action: LayerOffer) => void, point: Vector, here?: Vector) {
+  const target = captureTarget(editor)
   const { html, text, files } = contents
 
   // A design payload can also carry a flattened bitmap preview.

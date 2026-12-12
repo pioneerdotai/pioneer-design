@@ -26,7 +26,8 @@ test('peers merge simultaneous edits to different properties of a shared layer',
   const second = replica(state)
   try {
     expect(first.editor.graph.getPages().map(page => page.id)).toEqual([page.id])
-    expect(first.editor.graph.getAllNodes().length).toBe(origin.editor.graph.getAllNodes().length)
+    const nodeIds = (graph: SceneGraph) => new Set([...graph.getAllNodes()].map(node => node.id))
+    expect(nodeIds(first.editor.graph)).toEqual(nodeIds(origin.editor.graph))
     first.editor.graph.updateNode(layer.id, { width: 80 })
     second.editor.graph.updateNode(layer.id, { height: 60 })
     await Promise.resolve()

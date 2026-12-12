@@ -23,6 +23,7 @@ cluster for initializing an empty data directory.
 
 ```sh
 bun run typecheck
+bun run lint
 bun run test:collaboration
 bun run test:clipboard
 bun run build:pioneer

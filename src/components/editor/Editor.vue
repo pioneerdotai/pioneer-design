@@ -9,6 +9,7 @@ import { SceneGraph } from '@open-pencil/scene-graph'
 import { tryParseColor } from '@open-pencil/scene-graph/color'
 import type { DocumentInfo } from '../../shared/documents'
 import { makeFig } from '../../client/fig'
+import { download, exportName } from '@/client/export/design-export'
 import { fetchFigmaImages } from '../../client/figma-images'
 import { joinDesign } from '../../client/collaboration'
 import { usePioneerTheme } from '../../client/pioneer-theme'
@@ -100,8 +101,7 @@ async function leave(action: () => void) {
 }
 async function downloadDesign() {
   if (state.editingTextId) editor.commitTextEdit()
-  const { download } = await import('@/client/export/design-export')
-  const name = doc.value.title.replace(/[\\/\u0000-\u001f]/g, '_')
+  const name = exportName(doc.value.title)
   download(await makeFig(editor.graph, doc.value.title), name + '.fig', 'application/octet-stream')
 }
 

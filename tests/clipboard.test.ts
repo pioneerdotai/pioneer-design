@@ -90,6 +90,37 @@ test('changing selection during a read cancels replacement', async () => {
   }
 })
 
+test('a second paste reads the event immediately but waits for diagram layout before editing', async () => {
+  let finish!: () => void
+  let start!: () => void
+  const layout = new Promise<void>(resolve => { finish = resolve })
+  const started = new Promise<void>(resolve => { start = resolve })
+  const selectedIds = new Set<string>()
+  const editor = {
+    state: { currentPageId: 'page', selectedIds },
+    graph: { getNode: (id: string) => ({ id }) },
+    async pasteMermaid() {
+      start()
+      await layout
+      selectedIds.add('diagram')
+      return true
+    },
+    async pasteText(text: string) {
+      selectedIds.clear()
+      selectedIds.add(text)
+    },
+  } as unknown as Editor
+  const point = { x: 0, y: 0 }
+  const first = insert(editor, eventFor('', 'flowchart TD\nA --> B'), 'paste', point)
+  await started
+  const event = eventFor('', 'Next')
+  const second = insert(editor, event, 'paste', point)
+  event.clipboardData!.getData = () => ''
+  finish()
+  await Promise.all([first, second])
+  expect([...selectedIds]).toEqual(['Next'])
+})
+
 test('Figma resolves only matching image bytes from approved hosts', async () => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
   const valid = computeImageHash(png)
@@ -112,7 +143,7 @@ test('Figma resolves only matching image bytes from approved hosts', async () =>
   expect(downloads.sort()).toEqual([urls[valid], urls[stale]])
   expect([...data.keys()]).toEqual([valid])
   expect((await figmaImages({ fileKey: '../path', hashes: [valid] }, fetcher as typeof fetch)).status).toBe(400)
-}
+})
 
 test('SVG, Mermaid, text and bitmap payloads use their own canvas operations', async () => {
   const calls: unknown[] = []

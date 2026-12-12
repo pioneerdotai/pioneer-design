@@ -11,6 +11,10 @@ interface ExportRequest {
 
 const registry = new IORegistry(BUILTIN_IO_FORMATS)
 
+export function exportName(name: string) {
+  return name.replace(/[\\/\p{Cc}]/gu, '_')
+}
+
 export function download(bytes: Uint8Array, fileName: string, mimeType: string) {
   if (window.top !== window) throw new Error('Open the browser view to download this file.')
   const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: mimeType }))
@@ -36,7 +40,7 @@ export async function exportTargets(editor: Editor, requests: ExportRequest[]) {
     const result = await registry.exportContent(formatId, { graph: editor.graph, target },
       scale === undefined ? undefined : { scale }, context)
     const id = target.scope === 'node' ? target.nodeId : target.scope === 'page' ? target.pageId : null
-    const name = (id && editor.graph.getNode(id)?.name.replace(/[\\/\u0000-\u001f]/g, '_')) || 'Export'
+    const name = exportName((id && editor.graph.getNode(id)?.name) || 'Export')
     const fileName = `${name}${scale === undefined ? '' : `@${scale}x`}.${result.extension}`
     const bytes = typeof result.data === 'string'
       ? new TextEncoder().encode(result.data)
