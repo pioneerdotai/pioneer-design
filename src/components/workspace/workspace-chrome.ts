@@ -1,5 +1,5 @@
 import { computed, inject, onMounted, provide, ref, type InjectionKey } from 'vue'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useLocale } from '@open-pencil/vue/i18n'
 import type { AppPlacement, OpenFloatingThreadOptions } from '@pioneercompany/app-sdk/client'
 import { getAppClient } from '@/client/client-api'
 
@@ -10,7 +10,7 @@ export function provideWorkspaceChrome() {
   const placement = ref<AppPlacement>('fullscreen')
   const openingChat = ref(false)
   const chatError = ref('')
-  const { locale } = useI18n()
+  const { locale } = useLocale()
   const chatCopy = computed(() => locale.value === 'ru'
     ? { open: 'Открыть плавающий чат', write: 'Написать агенту', failed: 'Не удалось открыть плавающий чат.',
         tooLarge: 'Выделение слишком большое. Выберите меньше слоёв.' }

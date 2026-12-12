@@ -1,21 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, type ComponentPublicInstance } from 'vue'
 
+import { loadShaderCatalog, shaderEffectLabel, type ShaderDefinition } from '@open-pencil/core/shaders'
 import type { ShaderPreset } from '@open-pencil/scene-graph/shaders'
 import { canDrawShaders } from '@open-pencil/vue/canvas/surface'
 import {
   addShaderEffect,
   DEFAULT_SHADER_EFFECT,
-  loadShaderCatalog,
   moveShaderEffect,
   parseShaderPreset,
   removeShaderEffect,
   setShaderEffectProp,
-  shaderEffectLabel,
-  shaderPresetJSON,
-  type ShaderEffect
+  setShaderEffectType,
+  shaderPresetJSON
 } from '@open-pencil/vue/controls/shader'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import { useFlatReorderDrag } from '@open-pencil/vue/shared/drag'
 
 import ShaderEffectControls from '@/components/fill-picker/shader/ShaderEffectControls.vue'
@@ -40,11 +39,12 @@ const { preset, preview = null } = defineProps<{
   preview?: string | null
 }>()
 const emit = defineEmits<{ update: [preset: ShaderPreset] }>()
-const { panels, common } = useI18n()
+const panels = useMessages('panels')
+const common = useMessages('common')
 // Each effect's preview toggles its settings, framed like an effect row's.
 const effectPreviewButton = fillSwatchTrigger({ size: 'md', framed: true }).root()
 
-const catalog = shallowRef<ShaderEffect[]>([])
+const catalog = shallowRef<ShaderDefinition[]>([])
 onMounted(async () => {
   catalog.value = await loadShaderCatalog()
 })
@@ -86,10 +86,7 @@ function remove(index: number) {
 /** Changing an effect's type starts it from the new effect's own defaults. */
 function setType(index: number, type: string) {
   if (preset.components[index]?.type === type) return
-  emit('update', {
-    ...preset,
-    components: preset.components.map((component, at) => (at === index ? { type } : component))
-  })
+  emit('update', setShaderEffectType(preset, index, type))
 }
 
 const reorder = useFlatReorderDrag({

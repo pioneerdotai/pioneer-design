@@ -43,3 +43,69 @@ test('peers merge simultaneous edits to different properties of a shared layer',
     second.close()
   }
 })
+
+// Either peer can win Yjs's concurrent write of the collection order.
+test.each([1, 2])('concurrent deletion and addition preserve token order and bindings (deleting client %i)', async clientId => {
+  const origin = replica()
+  origin.doc.clientID = 3
+  const { graph } = origin.editor
+  const collection = graph.createCollection('Theme')
+  const red = { r: 1, g: 0, b: 0, a: 1 }
+  const brand = graph.createVariable('Brand', 'COLOR', collection.id, red)
+  const layer = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+    fills: [{ type: 'SOLID', color: red, opacity: 1, visible: true }],
+    boundVariables: { 'fills/0/color': brand.id },
+  })
+  origin.binding.share()
+  const state = Y.encodeStateAsUpdate(origin.doc)
+  const first = replica(state)
+  const second = replica(state)
+
+  first.doc.clientID = clientId
+  second.doc.clientID = 3 - clientId
+
+  async function exchange() {
+    await Promise.resolve()
+    const toSecond = Y.encodeStateAsUpdate(first.doc, Y.encodeStateVector(second.doc))
+    const toFirst = Y.encodeStateAsUpdate(second.doc, Y.encodeStateVector(first.doc))
+    Y.applyUpdate(second.doc, toSecond)
+    Y.applyUpdate(first.doc, toFirst)
+  }
+
+  try {
+    first.editor.removeVariable(brand.id)
+    const other = { ...structuredClone(brand), id: 'muted', name: 'Muted' }
+    second.editor.addVariable(other)
+    await exchange()
+    for (const { editor } of [first, second]) {
+      expect(editor.graph.variables.get(brand.id)?.deleted).toBe(true)
+      expect(editor.graph.variableCollections.get(collection.id)?.variableIds).toEqual([other.id])
+      expect(editor.getVariablesForCollection(collection.id).map(v => v.name)).toEqual(['Muted'])
+    }
+
+    first.editor.undoAction()
+    await exchange()
+    for (const { editor } of [first, second]) {
+      expect(editor.getVariablesForCollection(collection.id).map(v => v.name)).toEqual(['Brand', 'Muted'])
+      expect(editor.graph.getNode(layer.id)?.boundVariables['fills/0/color']).toBe(brand.id)
+    }
+
+    const late = replica(Y.encodeStateAsUpdate(first.doc))
+    try {
+      expect(late.editor.graph.variableCollections.get(collection.id)?.variableIds).toEqual([brand.id, other.id])
+      expect(late.editor.graph.getNode(layer.id)?.boundVariables['fills/0/color']).toBe(brand.id)
+    } finally {
+      late.close()
+    }
+
+    first.editor.redoAction()
+    await exchange()
+    for (const { editor } of [first, second]) {
+      expect(editor.graph.variableCollections.get(collection.id)?.variableIds).toEqual([other.id])
+    }
+  } finally {
+    first.close()
+    second.close()
+    origin.close()
+  }
+})

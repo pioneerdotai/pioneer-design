@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import { useMenuModel } from '@open-pencil/vue/editor/menu-model'
 import { ref } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
@@ -13,7 +13,7 @@ import MenuItems from './MenuItems.vue'
 
 const { download } = defineProps<{ disabled?: boolean; download?: () => Promise<void> }>()
 const emit = defineEmits<{ save: []; back: []; failed: [message: string] }>()
-const { menu: menus } = useI18n()
+const menus = useMessages('menu')
 const { appMenu } = useMenuModel()
 const downloading = ref(false)
 

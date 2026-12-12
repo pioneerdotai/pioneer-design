@@ -13,7 +13,7 @@ import {
   type TokenImportOptions
 } from '@open-pencil/core/io/formats/design-tokens'
 import { isLibraryCollection } from '@open-pencil/scene-graph'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import AppButton from '@/components/ui/button/AppButton.vue'
@@ -29,7 +29,8 @@ const emit = defineEmits<{ imported: [result: TokenImportResult] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const store = useEditorStore()
-const { variables, common } = useI18n()
+const variables = useMessages('variables/panel')
+const common = useMessages('common')
 
 const options = ref<TokenImportOptions | null>(null)
 watch(

@@ -23,7 +23,7 @@ if (!firstPage) throw new Error('This design has no pages.')
 const state = reactive(createDefaultEditorState(firstPage.id))
 state.documentName = opening.title
 const editor = createEditor({ graph, state, icons: designIcons, loadFont, shaderRasterizer: createShaderRasterizer() })
-// The 0.17 menu asks these two capabilities even when editing is unavailable.
+// The menu asks these two capabilities even when editing is unavailable.
 const { canArrangeNodes, canAutoArrangeNodes } = editor
 editor.canArrangeNodes = ids => !state.hostRestrictions.readOnly && canArrangeNodes(ids)
 editor.canAutoArrangeNodes = ids => !state.hostRestrictions.readOnly && canAutoArrangeNodes(ids)

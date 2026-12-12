@@ -28,7 +28,6 @@ for (const name of [".output", "drizzle"])
     },
   });
 await cp("licenses", join(runtime, "licenses"), { recursive: true });
-await cp("vendor/open-pencil-collab/LICENSE", join(runtime, "licenses/OpenPencil-Collab.txt"));
 await mkdir(join(runtime, "packaging"));
 await cp("packaging/start.mjs", join(runtime, "packaging/start.mjs"));
 await cp("assets", join(output, "assets"), { recursive: true });

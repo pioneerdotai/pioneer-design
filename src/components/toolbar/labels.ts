@@ -1,13 +1,13 @@
 import { computed, type Component } from 'vue'
 import IconSmilePlus from '~icons/lucide/smile-plus'
 
-import { useI18n, usePanelMessages } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import type { ToolbarEntry } from '@/components/toolbar/layout'
 import { toolIcons, type WorkspaceTool } from '@/components/icons'
 
 export function useToolLabels() {
-  const { tools } = useI18n()
+  const tools = useMessages('tools')
   return computed<Record<WorkspaceTool, string>>(() => ({
     SELECT: tools.value.move,
     FRAME: tools.value.frame,
@@ -32,7 +32,7 @@ export function useToolLabels() {
 /** Names for everything the toolbar can show, tools and commands alike. */
 export function useToolbarEntryLabels() {
   const toolLabels = useToolLabels()
-  const panels = usePanelMessages()
+  const panels = useMessages('panels')
   return computed<Record<ToolbarEntry, string>>(() => ({
     ...toolLabels.value,
     'insert-icon': panels.value.insertIcon

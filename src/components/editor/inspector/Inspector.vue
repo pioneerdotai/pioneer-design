@@ -15,7 +15,7 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { getNodeEditCapability } from '@open-pencil/core'
 import { useEditorCommands } from '@open-pencil/vue/editor/commands'
 import { useEditor } from '@open-pencil/vue'
-import { useDesignCheckMessages, useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import AppearanceSection from '@/components/properties/AppearanceSection.vue'
 import ConstraintsSection from '@/components/properties/constraints/ConstraintsSection.vue'
 import EffectsSection from '@/components/properties/EffectsSection.vue'
@@ -51,8 +51,8 @@ const editor = useEditor()
 const { getCommand } = useEditorCommands()
 const goToMainComponent = getCommand('selection.goToMainComponent')
 const detachInstance = getCommand('selection.detachInstance')
-const { panels } = useI18n()
-const checkMessages = useDesignCheckMessages()
+const panels = useMessages('panels')
+const checkMessages = useMessages('design-check')
 const tabStyles = tv(propertiesTabsTheme)()
 const CodePanel = defineAsyncComponent(() => import('../code/CodePanel.vue'))
 const DesignCheckPanel = defineAsyncComponent(() => import('@/components/design-check/DesignCheckPanel.vue'))

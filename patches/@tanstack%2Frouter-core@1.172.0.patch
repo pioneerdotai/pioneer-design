@@ -1,10 +1,10 @@
 diff --git a/dist/esm/scroll-restoration.js b/dist/esm/scroll-restoration.js
-index f06f710c4a9987fcdb4b430e75127112c684fcf7..4c38bc29f6ad4ff8e3f4d1147711195ab5f4a5e1 100644
+index b464a7a4aee8a07a48cc9729a7bb7ec1e9ca3608..2af94c7baee76eec3102082c90c5b2d47e30285d 100644
 --- a/dist/esm/scroll-restoration.js
 +++ b/dist/esm/scroll-restoration.js
 @@ -1,22 +1,7 @@
  import { isServer } from "@tanstack/router-core/isServer";
- //#region src/scroll-restoration.ts
+ // src/scroll-restoration.ts
 -function getSafeSessionStorage() {
 -	try {
 -		return sessionStorage;

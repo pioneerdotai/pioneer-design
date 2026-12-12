@@ -43,12 +43,12 @@ and the IDs of users and agents who edited it are stored in PGlite. The app mani
 the MCP endpoint for Pioneer. It exposes document management and the native OpenPencil design
 tools. Icon tools use the bundled Lucide collection.
 
-`vendor/open-pencil-collab` contains the collaboration source from OpenPencil
-[v0.17.0](https://github.com/open-pencil/open-pencil/tree/v0.17.0/packages/collab).
-Its runtime dependencies are pinned to the published packages used by this app.
-
-The editor uses the OpenPencil 0.17.0 SDK and theme packages. Selected components from the same
-release are organized by feature under `src/components`, with their theme definitions under
-`src/theme`. The document session and Pioneer storage are wired through `src/components/editor`,
-`src/client`, and `src/server`. To update OpenPencil, align the SDK versions and review the
-corresponding editor components at that release. Third-party notices are in `licenses`.
+The editor and server share the published OpenPencil 0.18.0 SDK, including
+`@open-pencil/collab`. Pioneer handles transport, identity, persistence, and locale.
+The Vue patch prevents the SDK from reading or writing a separate browser locale.
+Selected OpenPencil editor components are organized by feature under `src/components`,
+with their theme definitions under `src/theme`. The document session and Pioneer
+storage are wired through `src/components/editor`, `src/client`, and `src/server`.
+When upgrading, align all OpenPencil versions, review the Vue patch and copied
+components, and run typecheck, collaboration tests, and the production build.
+Third-party notices are in `licenses`.

@@ -30,7 +30,7 @@
     "@floating-ui/vue": "1.1.11",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@open-pencil/canvaskit": "0.18.0",
-    "@open-pencil/collab": "file:vendor/open-pencil-collab",
+    "@open-pencil/collab": "0.18.0",
     "@open-pencil/core": "0.18.0",
     "@open-pencil/design-jsx": "0.18.0",
     "@open-pencil/dom-css": "0.18.0",
@@ -72,8 +72,8 @@
     "vue-tsc": "^3.4.1"
   },
   "patchedDependencies": {
-    "@open-pencil/vue@0.17.0": "patches/@open-pencil%2Fvue@0.17.0.patch",
-    "@tanstack/vue-router@1.170.42": "patches/@tanstack%2Fvue-router@1.170.42.patch",
-    "@tanstack/router-core@1.171.39": "patches/@tanstack%2Frouter-core@1.171.39.patch"
+    "@open-pencil/vue@0.18.0": "patches/@open-pencil%2Fvue@0.18.0.patch",
+    "@tanstack/vue-router@1.170.43": "patches/@tanstack%2Fvue-router@1.170.43.patch",
+    "@tanstack/router-core@1.172.0": "patches/@tanstack%2Frouter-core@1.172.0.patch"
   }
 }

@@ -5,7 +5,7 @@ import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { useEditor } from '@open-pencil/vue'
 import { useWindowSize } from '@vueuse/core'
 import { resolveEditorProfile } from '@open-pencil/core'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import type { DesignParticipant } from '@/client/collaboration'
 import type { DocumentInfo } from '../../shared/documents'
@@ -36,7 +36,8 @@ const previewKey = 'Mod+Alt+Enter'
 useEditorKeyboard({ shortcuts: [
   { id: 'toggle-preview', keys: previewKey, view: true, run: () => editor.togglePlay() },
 ] })
-const { editor: editorLabels, panels } = useI18n()
+const editorLabels = useMessages('editor')
+const panels = useMessages('panels')
 const VariablesDialog = defineAsyncComponent(() => import('../variables/VariablesDialog.vue'))
 const variablesOpen = ref(false)
 const showLeft = ref(true)

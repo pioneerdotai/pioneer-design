@@ -4,7 +4,7 @@ import { computed, useTemplateRef } from 'vue'
 
 import type { Fill, ImageScaleMode } from '@open-pencil/scene-graph'
 import { coverImageTransform } from '@open-pencil/scene-graph/images'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import NumberField from '@/components/inputs/NumberField.vue'
@@ -38,7 +38,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useEditorStore()
-const { panels } = useI18n()
+const panels = useMessages('panels')
 
 const { url: imagePreviewURL, size: imageSize } = useImageFill(() => fill.imageHash, {
   measure: true

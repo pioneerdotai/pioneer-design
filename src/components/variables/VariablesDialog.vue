@@ -8,7 +8,7 @@ import type { TokenStylesheetFormat } from '@open-pencil/dom-css/export'
 import { variablesStylesheet } from './model/stylesheet'
 import { errorMessage } from '@open-pencil/std/errors'
 import { useDocumentShortcuts } from '@open-pencil/vue/editor/keyboard'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import {
@@ -26,7 +26,8 @@ const notice = ref('')
 /** Undo and redo reach the document from inside the dialog, as they do on the canvas. */
 const onKeydown = useDocumentShortcuts()
 
-const { variables, common } = useI18n()
+const variables = useMessages('variables/panel')
+const common = useMessages('common')
 /** Expanding gives a large design system most of the window; it is kept for this session. */
 const expanded = ref(false)
 async function copyTokens(format: TokenStylesheetFormat) {

@@ -42,7 +42,7 @@ const emit = defineEmits<{
 const ui = useLayerTreeUI()
 const store = useEditorStore()
 const readOnly = computed(() => store.state.hostRestrictions.readOnly)
-const modeNames = computed(() => layerModeNames(store.graph, node.modeIds))
+const modeNames = computed(() => layerModeNames(store.graph, node.variableModes))
 const showIssue = computed(() => showsLayerIssueMark(issue, expanded))
 const layerTree = tv(layerTreeTheme)
 const styles = computed(() =>

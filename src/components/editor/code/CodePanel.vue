@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useEditor } from '@open-pencil/vue'
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import type { ComponentStyling } from '@open-pencil/dom-css/export'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
@@ -10,7 +10,7 @@ import { generatedCodeAsync, generatedDesignJSX } from './generated'
 import type { CodeSource } from './templates'
 
 const editor = useEditor()
-const { code } = useI18n()
+const code = useMessages('code')
 const source = ref<CodeSource>('design-jsx')
 const styling = ref<ComponentStyling>('css')
 const output = ref('')

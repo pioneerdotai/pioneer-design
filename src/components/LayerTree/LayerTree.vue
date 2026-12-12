@@ -208,7 +208,7 @@ const rowsWidth = computed(() => {
       viewportWidth: viewportWidth.value
     },
     {
-      modeNames: (row) => layerModeNames(store.graph, row.node.modeIds),
+      modeNames: (row) => layerModeNames(store.graph, row.node.variableModes),
       showsIssue: (row, expanded) => showsLayerIssueMark(issueMarks.value?.get(row.node.id), expanded)
     },
     measureText

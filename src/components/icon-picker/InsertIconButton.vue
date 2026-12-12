@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import IconSmilePlus from '~icons/lucide/smile-plus'
 
-import { usePanelMessages } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 import { toolbarPopupSide } from '@open-pencil/vue/primitives/Toolbar'
 import type { ToolbarAlign, ToolbarSide } from '@open-pencil/vue/primitives/Toolbar'
 
@@ -32,7 +32,8 @@ const {
   align?: ToolbarAlign
 }>()
 const store = useEditorStore()
-const panels = usePanelMessages()
+const panels = useMessages('panels')
+const pickerMessages = useMessages('panels/pickers')
 const emit = defineEmits<{ failed: [message: string] }>()
 const open = ref(false)
 const popupSide = computed(() => toolbarPopupSide(side))
@@ -46,8 +47,8 @@ const ANCHOR_EDGES = {
 
 function insert(name: string) {
   void store.insertIcon(name).then((id) => {
-    if (!id) emit('failed', panels.value.insertIconFailed)
-  }).catch(() => emit('failed', panels.value.insertIconFailed))
+    if (!id) emit('failed', pickerMessages.value.insertIconFailed)
+  }).catch(() => emit('failed', pickerMessages.value.insertIconFailed))
 }
 </script>
 

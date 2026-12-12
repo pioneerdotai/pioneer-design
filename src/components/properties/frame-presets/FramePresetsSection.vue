@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 
-import { useI18n } from '@open-pencil/vue/i18n'
+import { useMessages } from '@open-pencil/vue/i18n'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import { FRAME_PRESET_CATEGORIES, type FramePreset } from '@/components/properties/frame-presets/presets'
 import { collapsibleContentMotion } from '@/theme/collapsible/collapsible'
 
 const store = useEditorStore()
-const { panels } = useI18n()
+const panels = useMessages('panels')
 
 function createFrame(preset: FramePreset) {
   store.createFrameFromPreset(preset)
