@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, toRef, u
 import { X, PanelLeft, Pause, Play, RotateCcw } from 'lucide-vue-next'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { useEditorStore } from './context/document-editor'
+import { linkedSelection } from '@/client/selection-link'
 import { workspaceLayoutStorage } from '@/client/editor-preferences'
 import { useWorkspaceCommands } from './commands'
 import { requestTextLink, onShowTextLink } from './text-link'
@@ -133,7 +134,23 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
   const step = controller.begin({ kind: fitted ? 'page-switch' : 'document-open', phase: 'preparing-render' })
   await nextTick()
   if (step.signal.aborted) return
-  if (!fitted) editor.zoomToFit()
+  if (!fitted) {
+    const link = linkedSelection()
+    if (link && link.documentId === doc.id) {
+      const page = editor.graph.getPages().find(item => item.id === link.pageId)
+      if (page && page.id !== editor.state.currentPageId) {
+        await editor.switchPage(page.id)
+        return
+      }
+      const ids = page ? link.ids.filter(id => id !== page.id && editor.graph.isDescendant(id, page.id)) : []
+      if (ids.length) {
+        editor.select(ids)
+        editor.revealNodes(ids)
+      } else editor.zoomToFit()
+      if (ids.length !== link.ids.length) actionError.value = 'Some linked layers are no longer available.'
+      history.replaceState(history.state, '', location.pathname + location.search)
+    } else editor.zoomToFit()
+  }
   fitted = true
   editor.requestRender()
   try {

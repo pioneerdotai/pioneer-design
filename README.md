@@ -120,6 +120,30 @@ a component or change block type. Edit Markdown opens the live source in
 the Code tab. Export Spec bundle downloads a JSON file with Markdown,
 resolved tokens, tables and rendered instances in the browser view.
 
+## Code
+
+Select a layer and open **Code** in the inspector. Edit Design JSX or HTML
+to update the selected layers. With nothing selected, **Write JSX** starts
+a new layer. Wrap multiple roots in a fragment (`<>…</>`). A valid preview
+edits the shared design. A syntax error leaves the last valid preview in
+place. **Reset** discards the draft and undoes the current code step if it
+is still the latest edit. Switching sources starts a new undo step.
+
+Hover an element to highlight the corresponding layer. In Design JSX,
+canvas edits update individual attributes while preserving comments and
+expressions. Design warnings underline the relevant attributes.
+
+Vue and React are read-only exports. The styling choice is saved per user.
+HTML supports CSS and Tailwind. Vue and React also support Tailwind Variants.
+**Copy** copies the whole source. The book copies the JSX reference. The
+link opens the selection in a new Design view with access to that document.
+It contains document, page and layer IDs and carries no credentials.
+
+JSX runs in a fresh QuickJS WebAssembly context with a 32 MiB heap limit
+and a 150 ms execution deadline. The context has no browser or network
+bindings. The editor validates the returned data before rendering it.
+The source limit is 256,000 bytes and the output limit is 2,000,000 bytes.
+
 ## Import and export
 
 Use the library folder button or File → Open to import FIG, Pencil, Sketch,

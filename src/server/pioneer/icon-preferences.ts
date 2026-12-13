@@ -16,6 +16,7 @@ export const iconPreferences = z.object({
   }).optional(),
   libraryPriorities: z.record(z.string().max(256), z.number().finite()).optional(),
   workspaceLayout: z.string().max(8192).nullable().optional(),
+  codeStyling: z.enum(['css', 'tailwind', 'tailwind-variants']).optional(),
   zoomSpeed: z.literal(zoomSpeeds).optional(),
   designCheckPreset: z.enum(DESIGN_CHECK_PRESETS).optional(),
   disabledDesignRules: z.array(z.string().min(1).max(160)).max(512).optional(),

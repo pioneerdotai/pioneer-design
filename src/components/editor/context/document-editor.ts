@@ -9,7 +9,7 @@ import type { EditorPreparation } from '../preparation/types'
 export type EditorStore = ReturnType<typeof provideDocumentEditor>
 const documentEditor: InjectionKey<EditorStore> = Symbol('design-document-editor')
 
-export function provideDocumentEditor(editor: Editor) {
+export function provideDocumentEditor(editor: Editor, documentId: string) {
   const state = Object.assign(editor.state, {
     statusesOpen: false, showRemoteCursors: true, iconPickerOpen: false, paletteOpen: false,
     variablesOpen: false, renameSelectionOpen: false, toolbarSettingsOpen: false,
@@ -31,7 +31,8 @@ export function provideDocumentEditor(editor: Editor) {
   const preparationController = createEditorPreparationController(state, undefined, { editor })
   const designCheck = createDesignCheck(editor, state)
   const store = Object.assign(editor, panes, {
-    state, layerThumbnails, preparationController, designCheck, settingsOpen: ref(false),
+    codeDraft: { flush: undefined as (() => Promise<void>) | undefined },
+    documentId, state, layerThumbnails, preparationController, designCheck, settingsOpen: ref(false),
   })
   provide(documentEditor, store)
   onScopeDispose(() => {

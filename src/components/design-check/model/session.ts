@@ -41,6 +41,7 @@ export function createDesignCheck(editor: Editor, state: EditorState) {
   const scope = effectScope(true)
   const snapshot = shallowRef<DesignCheckSnapshot | null>(null)
   const panelVisible = ref(false)
+  const codeVisible = ref(false)
   const focusedIssueId = ref<string | null>(null)
   /** The layer of the focused issue, which takes the focus with it when it is deleted. */
   const focusedNodeId = computed(() => {
@@ -51,7 +52,7 @@ export function createDesignCheck(editor: Editor, state: EditorState) {
   const preferences = computed(() => appPreferences.value.designCheck)
   // A board has no design lint, as FigJam has none.
   const enabled = computed(
-    () => resolveEditorProfile(state).lint && (panelVisible.value || preferences.value.showOnCanvas)
+    () => resolveEditorProfile(state).lint && (panelVisible.value || codeVisible.value || preferences.value.showOnCanvas)
   )
   // Primitive keys keep unrelated preference changes, like toggling markers, from rebuilding rules.
   const preset = computed(() => preferences.value.preset)
@@ -251,6 +252,7 @@ export function createDesignCheck(editor: Editor, state: EditorState) {
     documentScope,
     enabled,
     panelVisible,
+    codeVisible,
     focusedIssueId,
     checkNow: run,
     highlightIssue,

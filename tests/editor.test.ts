@@ -8,6 +8,8 @@ import { createDefaultEditorState } from '@open-pencil/core'
 import { createCanvasPaneRegistry } from '../src/components/editor/panes/registry'
 import { createEditorPreparationController } from '../src/components/editor/preparation/controller'
 import type { EditorPreparation } from '../src/components/editor/preparation/types'
+import { resolveDesignJSXValidationLimits } from '../src/components/editor/code/sandbox/types'
+import { validateDesignJSXOutput } from '../src/components/editor/code/sandbox/validate'
 import { catalogRequest, catalogSource } from '../src/shared/font-catalogs'
 import { accessIconPreferences, iconPreferences } from '../src/server/pioneer/icon-preferences'
 
@@ -81,9 +83,9 @@ test('existing icon preferences gain editor defaults and changes stay per user',
     const legacy = { recentIcons: [], lastIconSet: 'lucide', layerLayout: 'legacy' }
     await writeFile(join(folder, key + '.json'), JSON.stringify(legacy))
     const initial = await accessIconPreferences(directory, 'alice')
-    expect(initial).toMatchObject({ ...legacy, zoomSpeed: 1, showMinimap: true })
+    expect(initial).toMatchObject({ ...legacy, zoomSpeed: 1, showMinimap: true, codeStyling: 'tailwind' })
     const patch = {
-      zoomSpeed: 0.5, workspaceLayout: 'layout', showMinimap: false,
+      codeStyling: 'tailwind-variants', zoomSpeed: 0.5, workspaceLayout: 'layout', showMinimap: false,
       designCheckPreset: 'strict', disabledDesignRules: ['no-empty-frames'] as string[], showDesignIssues: true,
       snapping: { geometry: true, objects: false, pixelGrid: true },
       fontProviders: { google: false, fontsource: true, bunny: false, fontshare: true },
@@ -92,9 +94,10 @@ test('existing icon preferences gain editor defaults and changes stay per user',
     await accessIconPreferences(directory, 'alice', { onlineFonts: false })
     expect(await accessIconPreferences(directory, 'alice')).toMatchObject({ ...legacy, ...patch, onlineFonts: false })
     expect(await accessIconPreferences(directory, 'bob')).toMatchObject({
-      zoomSpeed: 1, workspaceLayout: null, designCheckPreset: 'recommended', disabledDesignRules: [], showDesignIssues: false,
+      codeStyling: 'tailwind', zoomSpeed: 1, workspaceLayout: null, designCheckPreset: 'recommended', disabledDesignRules: [], showDesignIssues: false,
     })
     expect(iconPreferences.partial().safeParse({ designCheckPreset: 'unknown' }).success).toBe(false)
+    expect(iconPreferences.partial().safeParse({ codeStyling: 'unknown' }).success).toBe(false)
     expect(iconPreferences.partial().safeParse({ zoomSpeed: -1 }).success).toBe(false)
     expect(iconPreferences.partial().safeParse({ snapping: { geometry: true } }).success).toBe(false)
   } finally {
@@ -111,4 +114,20 @@ test('the font catalog forwards only the selected family and axes to a fixed sty
   expect(source?.searchParams.get('family')).toBe('STIX Two Text:ital,wght@0,400..700')
   expect(catalogRequest(new URL('https://example.org/css2?family=Inter'))).toBeUndefined()
   expect(catalogSource('google-font-css', new URLSearchParams({ family: 'Inter&text=Private' }))).toBeUndefined()
+})
+
+test('CD-03 JSX validates structured output and shares the budget with variable collections', () => {
+  const limits = resolveDesignJSXValidationLimits({ elements: 1, arrayLength: 5, depth: 6, objectKeys: 4 })
+  const node = { type: 'frame', props: {}, children: [] }
+  expect(validateDesignJSXOutput(node, limits)).toEqual([node])
+  expect(() => validateDesignJSXOutput([node, node], limits)).toThrow('too many elements')
+  expect(() => validateDesignJSXOutput(node, limits, [node])).toThrow('too many elements')
+  expect(() => validateDesignJSXOutput(node, limits, Array(6).fill('a'))).toThrow('array that is too long')
+  expect(() => validateDesignJSXOutput(node, { ...limits, outputBytes: 20 })).toThrow('output is too large')
+  expect(() => validateDesignJSXOutput(node, { ...limits, depth: 1 })).toThrow('too deeply nested')
+  expect(() => validateDesignJSXOutput(node, { ...limits, objectKeys: 2 })).toThrow('too many object properties')
+  expect(() => validateDesignJSXOutput({ ...node, props: { width: Infinity } }, limits)).toThrow('invalid number')
+  for (const key of ['constructor', '__proto__', 'prototype']) {
+    expect(() => validateDesignJSXOutput(node, limits, [{ [key]: 1 }])).toThrow('blocked key')
+  }
 })

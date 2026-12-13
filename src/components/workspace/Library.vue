@@ -13,6 +13,7 @@ import AppFormField from '@/components/ui/input/AppFormField.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import PanelHeader from '@/components/ui/panel/PanelHeader.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
+import { linkedSelection } from '@/client/selection-link'
 import { api } from '@/client/client-api'
 import DocumentImport from './DocumentImport.vue'
 import { maxTitleLength, type DocumentAction, type DocumentInfo } from '@/shared/documents'
@@ -195,8 +196,14 @@ function back() {
 }
 
 onMounted(() => {
-  void loadEditorPreferences()
-  run(reload)
+  void run(async () => {
+    await Promise.all([loadEditorPreferences(), reload()])
+    const link = linkedSelection()
+    if (!link) return
+    const doc = documents.value.find(entry => entry.id === link.documentId && !entry.deletedAt)
+    if (!doc) throw new Error('The linked design is unavailable.')
+    showDocument(doc)
+  })
 })
 </script>
 

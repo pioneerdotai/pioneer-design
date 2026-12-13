@@ -7,6 +7,7 @@ export const editorDefaults = {
   toolbarDock: { side: 'bottom', align: 'center' } as import('../components/toolbar/position').ToolbarDock,
   libraryPriorities: {} as Record<string, number>,
   workspaceLayout: null as string | null,
+  codeStyling: 'tailwind' as import('@open-pencil/dom-css/export').ComponentStyling,
   zoomSpeed: 1 as number,
   designCheckPreset: 'recommended' as DesignCheckPreset,
   disabledDesignRules: [] as string[],

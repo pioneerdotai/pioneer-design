@@ -49,7 +49,25 @@ const copied = refAutoReset(false, COPIED_DURING)
 
 async function copyValue(): Promise<void> {
   try {
-    await copy(value)
+    // Plain text is ready during the click. Report a denied write instead
+    // of confirming a fallback that may not have copied anything.
+    if (typeof value === 'string') {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value)
+      else {
+        const input = document.createElement('textarea')
+        input.value = value
+        input.style.cssText = 'position:fixed;opacity:0'
+        const focused = document.activeElement
+        document.body.append(input)
+        try {
+          input.select()
+          if (!document.execCommand('copy')) throw new Error('Clipboard unavailable.')
+        } finally {
+          input.remove()
+          if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
+        }
+      }
+    } else await copy(value)
     copied.value = true
     emit('copied')
   } catch (error) {

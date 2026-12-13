@@ -41,7 +41,7 @@ editor.canArrangeNodes = ids => !state.hostRestrictions.readOnly && canArrangeNo
 editor.canAutoArrangeNodes = ids => !state.hostRestrictions.readOnly && canAutoArrangeNodes(ids)
 editor.setHostRestrictions({ tools: workspaceTools })
 provideEditor(editor)
-const workspace = provideDocumentEditor(editor)
+const workspace = provideDocumentEditor(editor, opening.id)
 const appearance = usePioneerTheme()
 onMounted(() => {
   watch(appearance, ({ mode }) => {
@@ -90,6 +90,7 @@ watch([participants, () => state.currentPageId, () => workspace.state.showRemote
 }, { immediate: true })
 
 async function save() {
+  await workspace.codeDraft.flush?.()
   await collaboration.connect()
   return collaboration.flush()
 }
@@ -102,6 +103,7 @@ async function leave(action: () => void) {
   if (saved) action()
 }
 async function downloadDesign() {
+  await workspace.codeDraft.flush?.()
   if (state.editingTextId) editor.commitTextEdit()
   const name = exportName(doc.value.title)
   download(await makeFig(editor.graph, doc.value.title), name + '.fig', 'application/octet-stream')
