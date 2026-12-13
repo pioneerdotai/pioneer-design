@@ -1,3 +1,4 @@
+import { libraryRequest } from '../../pioneer/libraries'
 import { defineHandler } from 'nitro'
 import { readBoundedBody } from '@open-pencil/core/io/remote'
 import { buildFigKiwi, loadFigDataCompressor } from '@open-pencil/kiwi/fig/container'
@@ -86,6 +87,8 @@ export default defineHandler(async (event) => {
     }
     if (path === 'mcp') return await (await import('../../mcp/handler')).handleMcp(request)
     const actor = await authenticateUser(request)
+    if (path === 'libraries' || path === 'community-libraries')
+      return await libraryRequest(request, actor, params, path === 'community-libraries')
     const catalog = catalogSource(path, params)
     if (catalog && method === 'GET') {
       // Ask for the WOFF2 stylesheet, independently of the user's WebView and request headers.

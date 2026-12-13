@@ -17,6 +17,3 @@ export const VARIABLE_TYPE_ICONS: Record<VariableType, Component> = {
   EASING: IconSpline,
   TIMING: IconClock
 }
-
-/** Only offer creation for types with a value editor in Design. */
-export const VARIABLE_TYPES = ['COLOR', 'FLOAT', 'STRING', 'BOOLEAN'] as const satisfies readonly VariableType[]

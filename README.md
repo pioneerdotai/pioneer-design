@@ -85,6 +85,26 @@ The lib0 patch lets Yjs freeze the surrounding records in development while
 leaving nonempty typed arrays in imported FIG text data intact. The browser
 check for TX-08 opens a downloaded checklist through the collaboration server.
 
+## Components, libraries and specs
+
+Use View → Publish library to save a revision in this Pioneer installation. In a
+second design, open View → Manage libraries, enable the library, then insert
+a component from Assets. The source design keeps its publication ID. Consumers
+stay on their chosen revision until someone accepts an update. The inspector
+can compare and update one instance while keeping its local overrides.
+
+Revisions and catalog entries live under `APP_DATA/libraries`. Include that
+directory in backups alongside the design database. Local publishing stays in
+Pioneer. The Community button requests the public catalog from
+`cloud.openpencil.dev`. Installing a public set downloads and verifies its
+revision, then caches it in the same directory. Disabling a library removes its
+choices from Assets and keeps existing instances in the design.
+
+Press D and click the canvas to create a spec. Type / in a block to insert
+a component or change block type. Edit Markdown opens the live source in
+the Code tab. Export Spec bundle downloads a JSON file with Markdown,
+resolved tokens, tables and rendered instances in the browser view.
+
 ## Editor clipboard
 
 Copy, cut and paste use the system clipboard. The Edit menu and the context

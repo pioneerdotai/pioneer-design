@@ -9,6 +9,7 @@ import {
 } from 'reka-ui'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import AppDropdownMenuRoot from '@/components/ui/menu/AppDropdownMenuRoot.vue'
+import CommandPalette from './CommandPalette.vue'
 import MenuItems from './MenuItems.vue'
 
 const { download } = defineProps<{ disabled?: boolean; download?: () => Promise<void> }>()
@@ -36,7 +37,7 @@ async function downloadFig() {
         <AppButton size="sm" class="px-1.5 text-[0.8rem] leading-normal font-medium aria-expanded:bg-hover aria-expanded:text-surface" :disabled>{{ menus.file }}</AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
-        <DropdownMenuContent class="menu design-chrome text-sm" align="start" :side-offset="4">
+        <DropdownMenuContent class="menu design-chrome max-h-[85vh] overflow-y-auto text-sm" align="start" :side-offset="4">
           <DropdownMenuItem class="menu-row" @select="emit('save')">Save <kbd>⌘S</kbd></DropdownMenuItem>
           <DropdownMenuSub v-if="download">
             <DropdownMenuSubTrigger class="menu-row" :disabled="downloading">Download as <ChevronRight :size="13" /></DropdownMenuSubTrigger>
@@ -55,8 +56,9 @@ async function downloadFig() {
         <AppButton size="sm" class="px-1.5 text-[0.8rem] leading-normal font-medium aria-expanded:bg-hover aria-expanded:text-surface" :disabled>{{ menu.label }}</AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
-        <DropdownMenuContent class="menu design-chrome text-sm" align="start" :side-offset="4"><MenuItems :entries="menu.items" /></DropdownMenuContent>
+        <DropdownMenuContent class="menu design-chrome max-h-[85vh] overflow-y-auto text-sm" align="start" :side-offset="4"><MenuItems :entries="menu.items" /></DropdownMenuContent>
       </DropdownMenuPortal>
     </AppDropdownMenuRoot>
   </nav>
+  <CommandPalette :menus="appMenu" @failed="emit('failed', $event)" />
 </template>

@@ -10,7 +10,7 @@ import { copyAs, copyLayers, type Format } from './system'
 import { captureTarget, paste, type PasteMode } from './paste'
 import type { LayerOffer } from './web'
 import { useEditorStore } from '../context/document-editor'
-import { requestTextLink } from '../text-link'
+import { useWorkspaceCommands } from '../commands'
 import { editorPreferences, setMinimapShown } from '@/client/editor-preferences'
 
 type Command = 'copy' | 'cut' | 'copyProperties' | PasteMode | Format
@@ -127,6 +127,7 @@ export function useDesignMenus(contextPoint?: () => Vector | undefined) {
   if (!clipboard) throw new Error('Missing editor clipboard')
   const { allowed, run } = clipboard
   const model = useMenuModel()
+  const actions = useWorkspaceCommands()
   const store = useEditorStore()
   const settings = useMessages('settings')
   const menu = useMessages('menu')
@@ -173,15 +174,16 @@ export function useDesignMenus(contextPoint?: () => Vector | undefined) {
       { label: settings.value.editing + '…', action: () => { store.settingsOpen.value = true } },
     ]
   }
-  const appMenu = computed(() => model.appMenu.value.map(group => {
-    if (group.label === menu.value.view) return { ...group, items: [...group.items, { separator: true } as const, ...viewItems()] }
+  const appMenu = computed(() => [...model.appMenu.value.map(group => {
+    if (group.label === menu.value.object) return { ...group, items: actions.object() }
+    if (group.label === menu.value.arrange) return { ...group, items: actions.arrange() }
+    if (group.label === menu.value.view) return { ...group, items: [...group.items, { separator: true } as const, ...actions.view(), ...viewItems()] }
     if (group.label !== menu.value.edit) return group
     const items = group.items.slice()
     items.splice(items.findIndex(entry => entry.separator) + 1, 0, ...entries(false), { separator: true })
-    items.push({ label: menu.value.addLink, shortcut: formatShortcut('Mod+K'), action: requestTextLink,
-      disabled: store.state.hostRestrictions.readOnly || store.getSelectedNode()?.type !== 'TEXT' })
+    items.push(...actions.edit())
     return { ...group, items }
-  }))
+  }), { label: menu.value.text, items: actions.typography() }])
   const canvasMenu = computed<MenuEntry[]>(() => [...entries(true), { separator: true }, ...model.canvasMenu.value,
     { separator: true }, { label: menu.value.view, sub: viewItems() }])
   return { appMenu, canvasMenu }

@@ -18,6 +18,7 @@ const UNKEYED: Readonly<Record<WorkspaceTool, string>> = {
   PEN: '',
   PENCIL: '',
   TEXT: '',
+  SPEC: '',
   STICKY: '',
   SHAPE_WITH_TEXT: '',
   CONNECTOR: '',

@@ -30,6 +30,8 @@ import { autoLayoutValueAnchor, type AutoLayoutValueField } from '@open-pencil/v
 
 import { createCanvasContextSelection } from './canvas/context-selection'
 import { requestTextLink } from './text-link'
+import SpecInsertMenu from '../spec/SpecInsertMenu.vue'
+import SelectionToolbar from '../figjam/SelectionToolbar.vue'
 import CanvasEyedropperLoupe from '@/components/canvas/CanvasEyedropperLoupe.vue'
 import CanvasMinimap from '@/components/canvas/minimap/CanvasMinimap.vue'
 import AppContextMenuTrigger from '@/components/ui/menu/AppContextMenuTrigger.vue'
@@ -134,6 +136,8 @@ const { selectAtContextPoint, contextTarget } = createCanvasContextSelection(
   getOverlayRenderer
 )
 const {
+  drag,
+  startCanvasLabelEdit,
   cursorOverride,
   canvasLabelEdit,
   updateCanvasLabelEdit,
@@ -283,6 +287,10 @@ function onMenuOpen(open: boolean) {
   if (open) chatContext.value ??= readChatContext()
   else chatContext.value = undefined
 }
+function renameSelectedSection() {
+  const section = store.getSelectedNode()
+  if (section?.type === 'SECTION') startCanvasLabelEdit('section-title', section)
+}
 </script>
 
 <template>
@@ -330,6 +338,10 @@ function onMenuOpen(open: boolean) {
           @commit="commitCanvasLabelEdit"
           @cancel="cancelCanvasLabelEdit"
         />
+        <SpecInsertMenu v-if="isActivePane && !store.state.hostRestrictions.readOnly" :canvas="canvasRef" :view="overlayView" />
+        <SelectionToolbar v-if="isActivePane && paneProfile.edits && paneProfile.editChrome"
+          :canvas="canvasRef" :view="overlayView" :hidden="!!drag || !!canvasLabelEdit"
+          @rename-section="renameSelectedSection" />
         <AppPopoverRoot :open="!!autoLayoutValueEdit">
           <PopoverPortal>
             <PopoverContent

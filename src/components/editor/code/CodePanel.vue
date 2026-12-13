@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useEditor } from '@open-pencil/vue'
 import { useMessages } from '@open-pencil/vue/i18n'
 import type { ComponentStyling } from '@open-pencil/dom-css/export'
@@ -9,7 +9,13 @@ import CodeViewer from '@/components/code-editor/CodeViewer.vue'
 import { generatedCodeAsync, generatedDesignJSX } from './generated'
 import type { CodeSource } from './templates'
 
+const SpecMarkdown = defineAsyncComponent(() => import('./SpecMarkdown.vue'))
 const editor = useEditor()
+const spec = computed(() => {
+  void editor.state.sceneVersion
+  const node = editor.getSelectedNode()
+  return node?.type === 'SPEC' ? node.id : null
+})
 const code = useMessages('code')
 const source = ref<CodeSource>('design-jsx')
 const styling = ref<ComponentStyling>('css')
@@ -39,7 +45,7 @@ watch([source, styling, ids, () => editor.state.sceneVersion], async ([selected,
   cleanup(() => { cancelled = true })
   error.value = ''
   loading.value = false
-  if (!nodes.length) {
+  if (spec.value || !nodes.length) {
     output.value = ''
     return
   }
@@ -61,7 +67,8 @@ watch([source, styling, ids, () => editor.state.sceneVersion], async ([selected,
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col" data-test-id="code-panel">
+  <SpecMarkdown v-if="spec" :key="spec" />
+  <div v-else class="flex h-full min-h-0 flex-col" data-test-id="code-panel">
     <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
       <AppSelect :model-value="source" :options="sourceOptions" :label="code.source"
         data-test-id="code-panel-source" :ui="{ trigger: 'h-7 min-w-0 flex-1 text-2xs' }"

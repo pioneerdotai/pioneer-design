@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useFileDialog } from '@vueuse/core'
 import { DialogTitle } from 'reka-ui'
-import { defineAsyncComponent, ref, shallowRef } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, ref, shallowRef } from 'vue'
 
 import type { DesignTokenBundle } from '@open-pencil/core/io/formats/design-tokens'
 import type { TokenStylesheetFormat } from '@open-pencil/dom-css/export'
@@ -20,7 +20,10 @@ import IconButton from '@/components/ui/button/IconButton.vue'
 import { AppDialogClose, AppDialogRoot } from '@/components/ui/dialog'
 import TokensPanel from '@/components/variables/TokensPanel.vue'
 
+import { pendingVariableFocus } from './model/dialog'
 const store = useEditorStore()
+const focus = pendingVariableFocus(store)
+onBeforeUnmount(() => { focus.value = null })
 const open = defineModel<boolean>('open', { required: true })
 const notice = ref('')
 /** Undo and redo reach the document from inside the dialog, as they do on the canvas. */
@@ -90,7 +93,7 @@ function exportTokens() {
   >
     <DialogTitle class="sr-only">{{ variables.localVariables }}</DialogTitle>
     <p v-if="notice" role="status" class="px-3 py-2 text-surface">{{ notice }}</p>
-    <TokensPanel @copy="copyTokens" @export="exportTokens">
+    <TokensPanel :focus @copy="copyTokens" @export="exportTokens">
       <template #actions>
         <IconButton
           :label="variables.importDesignTokens"

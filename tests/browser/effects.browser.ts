@@ -168,9 +168,12 @@ test('FX-08 Add a third shader color stop and edit it without JSON', async ({ pa
   await page.getByTestId('fill-picker-add-stop').click()
   const hex = field(page, 'shader-stops').locator('input[maxlength="6"]')
   await expect(hex).toHaveCount(3)
-  await hex.nth(1).fill('CF0021')
+  await hex.nth(1).click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('CF0021')
   await hex.nth(1).press('Tab')
-  const node = (await page.evaluate(() => window.design.getSelectedNode()))!
-  const stops = shaderOfPaint(node, node.fills[0])!.preset.components[0].props?.stops
-  expect(stops).toContainEqual({ color: '#cf0021', position: 0.5 })
+  await expect.poll(async () => {
+    const node = (await page.evaluate(() => window.design.getSelectedNode()))!
+    return shaderOfPaint(node, node.fills[0])!.preset.components[0].props?.stops
+  }).toContainEqual({ color: '#cf0021', position: 0.5 })
 })

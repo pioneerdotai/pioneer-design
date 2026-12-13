@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, toRef, watch } from 'vue'
 import { X, PanelLeft, Play, RotateCcw } from 'lucide-vue-next'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { useEditorStore } from './context/document-editor'
 import { workspaceLayoutStorage } from '@/client/editor-preferences'
+import { useWorkspaceCommands } from './commands'
 import { requestTextLink, onShowTextLink } from './text-link'
 import FontStatusBanner from '../font-status/FontStatusBanner.vue'
 import EditorSettings from './EditorSettings.vue'
@@ -20,7 +21,12 @@ import { useEditorKeyboard } from '@open-pencil/vue/editor/keyboard'
 import CanvasSplitRoot from '../canvas/CanvasSplitRoot.vue'
 import Inspector from './inspector/Inspector.vue'
 import LayersPanel from '../LayersPanel.vue'
-import AssetThumbnail from '../assets-panel/AssetThumbnail.vue'
+import AssetsPanel from '../assets-panel/AssetsPanel.vue'
+import RenameSelectionDialog from '../selection/RenameSelectionDialog.vue'
+import { provideLibraryAssetSource } from '@open-pencil/vue/controls/library-assets'
+import { provideLibraryService, libraryReviewRequest, publishLibraryDialogOpen } from '../libraries/model'
+import { libraryManagerOpen, libraryManagerSection } from '../libraries/model/manager'
+import { libraryError } from '../libraries/feedback'
 import { tv } from 'tailwind-variants'
 import splitterTheme from '@/theme/splitter'
 import WorkspaceHeader from '../workspace/WorkspaceHeader.vue'
@@ -41,7 +47,7 @@ const previewKey = 'Mod+Alt+Enter'
 const { shortcuts, notice, dismiss, convert, common } = provideClipboard(editor, () => hydrated && !leaving)
 const menuLabels = useMessages('menu')
 useEditorKeyboard({ shortcuts: [
-  ...shortcuts,
+  ...shortcuts, ...useWorkspaceCommands().shortcuts,
   { id: 'toggle-ui', keys: 'Mod+\\', view: true, run: () => { editor.state.showUI = !editor.state.showUI } },
   { id: 'split-right', keys: 'Mod+Shift+\\', view: true, run: () => { editor.splitPane(editor.activePaneId.value, 'horizontal') } },
   { id: 'text-link', keys: 'Mod+K', run: () => {
@@ -53,7 +59,24 @@ useEditorKeyboard({ shortcuts: [
 const editorLabels = useMessages('editor')
 const panels = useMessages('panels')
 const VariablesDialog = defineAsyncComponent(() => import('../variables/VariablesDialog.vue'))
-const variablesOpen = ref(false)
+const variablesOpen = toRef(editor.state, 'variablesOpen')
+const LibraryManager = defineAsyncComponent(() => import('../libraries/LibraryManagerDialog.vue'))
+const PublishLibrary = defineAsyncComponent(() => import('../libraries/PublishLibraryDialog.vue'))
+const LibraryReview = defineAsyncComponent(() => import('../libraries/review/LibraryUpdateReviewDialog.vue'))
+const libraries = provideLibraryService(editor, doc.id)
+provideLibraryAssetSource(libraries.assetSource)
+watch(() => hydrated, active => {
+  if (active) void libraries.refresh(editor).catch(error => { libraryError.value = String(error) })
+}, { immediate: true })
+function closeLibraryDialogs() {
+  libraryReviewRequest.value = null
+  libraryManagerOpen.value = publishLibraryDialogOpen.value = false
+  libraryError.value = ''
+}
+onScopeDispose(closeLibraryDialogs)
+watch(() => editor.state.hostRestrictions.readOnly, locked => {
+  if (locked) closeLibraryDialogs()
+})
 const showLeft = ref(true)
 const previewing = computed(() => resolveEditorProfile(editor.state).live !== null)
 const readOnly = computed(() => editor.state.hostRestrictions.readOnly)
@@ -71,11 +94,6 @@ const inspectorTab = ref('design')
 const actionError = ref('')
 const ready = ref(false)
 const splitStyles = tv(splitterTheme)({ direction: 'horizontal' })
-const assets = computed(() => {
-  void editor.state.sceneVersion
-  return Array.from(editor.graph.getAllNodes()).filter((layer) => layer.type === 'COMPONENT')
-})
-
 onShowTextLink(() => {
   editor.state.showUI = true
   inspectorTab.value = 'design'
@@ -128,17 +146,7 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
       <template v-if="canShowLeft">
         <SplitterPanel id="layers" :order="0" :default-size="18" :min-size="10" :max-size="30" class="flex">
           <LayersPanel>
-            <template #assets>
-              <div class="flex flex-col gap-1 px-2 py-2">
-                <p v-if="!assets.length" class="px-1.5 text-muted">No local components</p>
-                <button v-for="component in assets" :key="component.id" :disabled="readOnly"
-                  class="flex min-w-0 items-center gap-2 rounded p-1 text-start hover:bg-hover"
-                  @click="editor.createInstanceFromComponent(component.id)">
-                  <AssetThumbnail :node-id="component.id" :alt="component.name" :size="40" />
-                  <span class="truncate">{{ component.name }}</span>
-                </button>
-              </div>
-            </template>
+            <template #assets><AssetsPanel :inert="readOnly" /></template>
           </LayersPanel>
         </SplitterPanel>
         <SplitterResizeHandle :disabled="!handlesReady" :class="splitStyles.handle()" aria-label="Resize navigation">
@@ -177,6 +185,11 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
       <button v-if="notice.offer?.current()" class="font-medium underline" @click="convert">{{ menuLabels.pasteAsLayers }}</button>
       <IconButton size="sm" :label="common.dismiss" @click="dismiss"><X class="size-4" /></IconButton>
     </div>
+    <RenameSelectionDialog v-if="!readOnly" />
+    <LibraryManager v-if="libraryManagerOpen" v-model="libraryManagerOpen" :initial-section="libraryManagerSection" />
+    <PublishLibrary v-if="publishLibraryDialogOpen" />
+    <LibraryReview />
+    <p v-if="libraryError" role="alert" class="clipboard-notice">{{ libraryError }} <button @click="libraryError = ''">Dismiss</button></p>
     <EditorSettings v-if="editor.settingsOpen.value" />
     <VariablesDialog v-if="variablesOpen" v-model:open="variablesOpen" />
   </div>

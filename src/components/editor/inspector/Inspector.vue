@@ -14,7 +14,13 @@ import StickySection from '@/components/figjam/sticky/StickySection.vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { getNodeEditCapability } from '@open-pencil/core'
 import { useEditorCommands } from '@open-pencil/vue/editor/commands'
-import { useEditor } from '@open-pencil/vue'
+import { useEditorStore } from '../context/document-editor'
+import { usePropertyBinding } from '@/components/properties/component-properties/usePropertyBinding'
+import PropertyBoundField from '@/components/properties/component-properties/PropertyBoundField.vue'
+import InstanceUpdateAction from '@/components/properties/component-properties/instance-update/InstanceUpdateAction.vue'
+import RetainedPanel from '@/components/properties/panel/RetainedPanel.vue'
+import SpecSection from '@/components/spec/SpecSection.vue'
+import { openLibraryReview, useLibraryService } from '@/components/libraries/model'
 import { useMessages } from '@open-pencil/vue/i18n'
 import AppearanceSection from '@/components/properties/AppearanceSection.vue'
 import ConstraintsSection from '@/components/properties/constraints/ConstraintsSection.vue'
@@ -48,7 +54,23 @@ import SelectionLayoutSection from '@/components/properties/selection/SelectionL
 import SelectionActionsControl from '@/components/properties/SelectionActionsControl.vue'
 
 const emit = defineEmits<{ openVariables: [] }>()
-const editor = useEditor()
+const editor = useEditorStore()
+const libraryService = useLibraryService()
+const swapBinding = usePropertyBinding('INSTANCE_SWAP')
+const swapLinked = computed(() => !!swapBinding.definition.value)
+function openSelectedInstanceReview() {
+  const instance = node.value
+  if (instance?.type !== 'INSTANCE' || !instance.componentId) return
+  const component = editor.graph.getNode(instance.componentId)
+  const identity = component?.librarySource?.identity
+  if (!identity) return
+  openLibraryReview({
+    libraryId: identity.libraryId,
+    assetKey: identity.assetKey,
+    instanceIds: [instance.id],
+    initialInstanceId: instance.id
+  })
+}
 const { getCommand } = useEditorCommands()
 const goToMainComponent = getCommand('selection.goToMainComponent')
 const detachInstance = getCommand('selection.detachInstance')
@@ -88,14 +110,16 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
 
       <TabsContent value="design" :inert="editor.state.hostRestrictions.readOnly" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scrollbar-thin">
         <FramePresetsSection v-if="isFrameTool" />
-        <template v-else-if="selected.length">
+        <RetainedPanel :active="!isFrameTool && selected.length > 0">
+          <div :data-test-id="node ? 'design-panel-single' : 'design-panel-multi'">
           <PanelHeader :component="node && COMPONENT_TYPES.has(node.type)">
             <template #icon>
               <LayerTypeMenu v-if="node && container && !isGeneratedFrame(node)" :node :icon="sceneNodeIcon(node)" />
               <component :is="sceneNodeIcon(node)" v-else-if="node" class="size-3.5" />
               <icon-lucide-layers v-else class="size-3.5" />
             </template>
-            <span role="heading" aria-level="2">{{ node?.name ?? selected.length + ' selected' }}</span>
+            <span role="heading" aria-level="2"><PropertyBoundField v-if="swapLinked" field="INSTANCE_SWAP" compact />
+              <template v-else>{{ node?.name ?? selected.length + ' selected' }}</template></span>
             <template #actions>
               <IconButton v-if="node && (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET')"
                 :label="panels.addVariant" :disabled="!canAddVariant" @click="editor.addVariant(node.id)">
@@ -105,6 +129,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
               <PropertyBindButton v-if="node?.type === 'INSTANCE'" field="INSTANCE_SWAP" />
               <SelectionActionsControl :show-boolean-operations="selected.length > 1" />
               <template v-if="node?.type === 'INSTANCE'">
+                <InstanceUpdateAction :node :editor :service="libraryService" @review="openSelectedInstanceReview" />
                 <IconButton :label="goToMainComponent.label" @click="goToMainComponent.run()">
                   <icon-lucide-crosshair class="size-3.5" />
                 </IconButton>
@@ -115,7 +140,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
             </template>
           </PanelHeader>
           <TextContentSection v-if="node?.type === 'TEXT'" :node-id="node.id" />
-          <ComponentPropertiesSection v-if="node?.type === 'INSTANCE'" />
+          <ComponentPropertiesSection v-if="selected.length > 1 || node?.type === 'INSTANCE'" />
           <VariantAuthoringSection v-if="node?.type === 'COMPONENT_SET' || (node?.parentId && editor.getNode(node.parentId)?.type === 'COMPONENT_SET')" />
           <ComponentPropertyListSection />
           <SlotAuthoringSection />
@@ -123,6 +148,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
           <FramePresetSelect v-if="node?.type === 'FRAME' && !readIcon(node)" />
           <IconSection />
           <StickySection />
+          <SpecSection v-if="node?.type === 'SPEC'" :node-id="node.id" @code="active = 'code'" />
           <ShapeWithTextSection />
           <ConnectorSection />
           <PositionSection v-if="node?.type !== 'CONNECTOR'" />
@@ -140,13 +166,15 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
             <SelectionColorsSection />
           </template>
           <LayoutGridSection v-if="supportsLayoutGuides" />
-        </template>
-        <template v-else>
+          <ExportSection />
+          </div>
+        </RetainedPanel>
+        <template v-if="!isFrameTool && !selected.length">
           <PageSection />
           <DocumentSection v-if="!editor.state.hostRestrictions.readOnly" />
           <VariablesSection @open-dialog="emit('openVariables')" />
+          <ExportSection />
         </template>
-        <ExportSection />
       </TabsContent>
       <TabsContent value="code" class="min-h-0 flex-1 overflow-auto">
         <CodePanel />

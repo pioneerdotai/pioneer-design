@@ -45,7 +45,7 @@ const splitterStyles = tv(splitterTheme)({ direction: 'vertical' })
       >
         <template #option="{ option }">
           <span
-            v-test-id="option.value === 'file' ? 'left-panel-layers-tab' : 'left-panel-assets-tab'"
+            :data-test-id="option.value === 'file' ? 'left-panel-layers-tab' : 'left-panel-assets-tab'"
             class="truncate"
           >
             {{ option.label }}

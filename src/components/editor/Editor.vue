@@ -40,7 +40,7 @@ editor.canArrangeNodes = ids => !state.hostRestrictions.readOnly && canArrangeNo
 editor.canAutoArrangeNodes = ids => !state.hostRestrictions.readOnly && canAutoArrangeNodes(ids)
 editor.setHostRestrictions({ tools: workspaceTools })
 provideEditor(editor)
-provideDocumentEditor(editor)
+const workspace = provideDocumentEditor(editor)
 const appearance = usePioneerTheme()
 onMounted(() => {
   watch(appearance, ({ mode }) => {
@@ -80,7 +80,7 @@ function participantColor(id: string) {
 }
 
 watchEffect(() => {
-  state.presenceCursors = participants.value.flatMap(person =>
+  state.presenceCursors = !workspace.state.showRemoteCursors ? [] : participants.value.flatMap(person =>
     !person.self && person.pointer?.pageId === state.currentPageId ? [{
       ...person.pointer, id: person.id, kind: person.kind, name: person.name, color: participantColor(person.userId),
     }] : [])

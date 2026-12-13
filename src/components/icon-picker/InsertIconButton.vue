@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, toRef } from 'vue'
 import IconSmilePlus from '~icons/lucide/smile-plus'
 
 import { useMessages } from '@open-pencil/vue/i18n'
@@ -35,7 +35,7 @@ const store = useEditorStore()
 const panels = useMessages('panels')
 const pickerMessages = useMessages('panels/pickers')
 const emit = defineEmits<{ failed: [message: string] }>()
-const open = ref(false)
+const open = toRef(store.state, 'iconPickerOpen')
 const popupSide = computed(() => toolbarPopupSide(side))
 /** The anchor runs along the toolbar's edge that faces the canvas. */
 const ANCHOR_EDGES = {

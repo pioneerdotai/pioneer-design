@@ -11,6 +11,7 @@ import IconImage from '~icons/lucide/image'
 import IconSection from '~icons/lucide/layout-grid'
 import IconMinus from '~icons/lucide/minus'
 import IconMousePointer from '~icons/lucide/mouse-pointer'
+import IconSpec from '~icons/lucide/file-text'
 import IconPenTool from '~icons/lucide/pen-tool'
 import IconPencil from '~icons/lucide/pencil'
 import IconPipette from '~icons/lucide/pipette'
@@ -49,6 +50,7 @@ export const toolIcons = {
   PEN: IconPenTool,
   PENCIL: IconPencil,
   TEXT: IconType,
+  SPEC: IconSpec,
   STICKY: IconStickyNote,
   SHAPE_WITH_TEXT: IconShapes,
   CONNECTOR: IconSpline,
@@ -76,6 +78,7 @@ export const NODE_ICONS: Partial<Record<string, typeof IconSquare>> = {
   TEXT: IconType,
   VECTOR: IconPenTool,
   RECTANGLE: IconSquare,
+  SPEC: IconSpec,
   STICKY: IconStickyNote,
   CONNECTOR: IconSpline
 }

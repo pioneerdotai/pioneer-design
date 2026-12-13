@@ -7,6 +7,14 @@ import { editorDefaults, zoomSpeeds } from '../../shared/editor-preferences'
 import { withDocument } from '../collaboration/room'
 
 export const iconPreferences = z.object({
+  toolbarLayout: z.object({
+    groups: z.array(z.array(z.string().max(64)).max(64)).max(64),
+    hidden: z.array(z.string().max(64)).max(64),
+  }).nullable().optional(),
+  toolbarDock: z.object({
+    side: z.enum(['top', 'bottom', 'left', 'right']), align: z.enum(['start', 'center', 'end']),
+  }).optional(),
+  libraryPriorities: z.record(z.string().max(256), z.number().finite()).optional(),
   workspaceLayout: z.string().max(8192).nullable().optional(),
   zoomSpeed: z.literal(zoomSpeeds).optional(),
   showMinimap: z.boolean().optional(),
