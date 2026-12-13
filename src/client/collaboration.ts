@@ -3,7 +3,7 @@ import type { ProfileIdentity } from '@pioneercompany/app-sdk/client'
 import type { Editor } from '@open-pencil/core'
 import * as Y from 'yjs'
 import { bindScene } from '../shared/scene-sync'
-import { MessageReader, decodeUpdate, encodeUpdate, sendMessage, type Participant, type Pointer, type ServerMessage } from '../shared/collaboration'
+import { MessageReader, decodeUpdate, encodeUpdate, sendMessage, type Participant, type Pointer, type PresenceView, type ServerMessage } from '../shared/collaboration'
 import { pioneerUserIdPattern, type DocumentInfo } from '../shared/documents'
 import { getAppClient } from './client-api'
 
@@ -31,7 +31,8 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
   let heartbeat: ReturnType<typeof setInterval> | undefined
   let lastPong = 0
   let pointer: Pointer | undefined
-  let lastPresence = 0
+  let view: PresenceView | undefined
+  let presenceTimer: ReturnType<typeof setTimeout> | undefined
   const profiles = new Map<string, { name: string; avatarUrl?: string }>()
   const attempted = new Map<string, number>()
   const profilesKey = (person: Participant) => person.kind === 'agent' ? 'agent:' + person.agentId : 'human:' + person.userId
@@ -73,6 +74,7 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
     }
     editor.setReadOnly(false)
     connected.value = true
+    schedulePresence()
     ready.value = true
     error.value = ''
     sendPending()
@@ -192,17 +194,30 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
     }
   }
 
+  // Coalesce movement but always deliver the final viewport, including after reconnect.
+  function schedulePresence() {
+    if (!connected.value || presenceTimer || stopped) return
+    presenceTimer = setTimeout(() => {
+      presenceTimer = undefined
+      if (connected.value && socket?.readyState === WebSocket.OPEN) send({ type: 'presence', pointer, view })
+    }, 45)
+  }
+
+  function publishView(next: PresenceView) {
+    view = next
+    if (pointer?.pageId !== next.pageId) pointer = undefined
+    schedulePresence()
+  }
+
   function publishPointer(x: number, y: number) {
-    if (!connected.value || Date.now() - lastPresence < 45) return
-    lastPresence = Date.now()
     pointer = { x, y, pageId: editor.state.currentPageId, selection: [...editor.state.selectedIds].slice(0, 100) }
-    send({ type: 'presence', pointer })
+    schedulePresence()
   }
 
   function clearPointer() {
-    if (!pointer || !connected.value) return
+    if (!pointer) return
     pointer = undefined
-    send({ type: 'presence' })
+    schedulePresence()
   }
 
   async function flush() {
@@ -216,7 +231,7 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
 
   void connect()
   return {
-    doc, participants, connected, pending, ready, error, connect, flush, publishPointer, clearPointer,
+    doc, participants, connected, pending, ready, error, connect, flush, publishView, publishPointer, clearPointer,
     // The graph sync publishes embedded images when the layer is created.
     // Referenced Figma images arrive later, without a second layer edit.
     shareImages(images: ReadonlyMap<string, Uint8Array>) {
@@ -230,6 +245,7 @@ export function joinDesign(editor: Editor, opening: DocumentInfo) {
       stopped = true
       clearTimeout(retry)
       clearTimeout(sendTimer)
+      clearTimeout(presenceTimer)
       clearInterval(heartbeat)
       socket?.close()
       binding.dispose()

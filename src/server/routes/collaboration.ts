@@ -11,10 +11,17 @@ import { broadcast, liveUpdates, participants, persistLiveUpdate, releaseRoom, r
 
 const incoming = z.discriminatedUnion('type', [
   z.object({ type: z.literal('update'), state: z.string() }),
-  z.object({ type: z.literal('presence'), pointer: z.object({
-    x: z.number().finite(), y: z.number().finite(), pageId: z.string().max(160),
-    selection: z.array(z.string().max(160)).max(100),
-  }).optional() }),
+  z.object({
+    type: z.literal('presence'),
+    pointer: z.object({
+      x: z.number().finite(), y: z.number().finite(), pageId: z.string().max(160),
+      selection: z.array(z.string().max(160)).max(100),
+    }).optional(),
+    view: z.object({
+      pageId: z.string().min(1).max(160), x: z.number().finite(), y: z.number().finite(),
+      zoom: z.number().positive().max(256),
+    }).optional(),
+  }),
   z.object({ type: z.literal('ping') }),
 ])
 type Context = {
@@ -79,6 +86,7 @@ export default defineWebSocketHandler({
         if (input.type === 'ping') return send?.({ type: 'pong' })
         if (input.type === 'presence') {
           participant.pointer = input.pointer
+          participant.view = input.view
           return broadcast(id, { type: 'presence', participants: participants(roomFor(id)) }, peer.id)
         }
         await withDocument(id, async () => {

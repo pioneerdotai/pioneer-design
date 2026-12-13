@@ -22,6 +22,9 @@ import { PlayIslands, useCanvasInput } from '@open-pencil/vue/canvas'
 import { fileDrop } from './files'
 import { useCanvasDrop } from '@open-pencil/vue/canvas/drop'
 import { useEyedropperLoupe } from '@open-pencil/vue/canvas/eyedropper'
+import type { PlacedStatusLabel } from '@open-pencil/core/canvas'
+import { useCanvasStatusLabels } from '@open-pencil/vue/canvas/statuses'
+import StatusLabelMenu from '../statuses/StatusLabelMenu.vue'
 import { useCanvasIssueMarkers } from '@open-pencil/vue/canvas/issues'
 import { useCanvasVirtualReference } from '@open-pencil/vue/canvas/overlays'
 import { useCanvas } from '@open-pencil/vue/canvas/surface'
@@ -51,12 +54,15 @@ import IssueMarkerTooltip from '@/components/design-check/IssueMarkerTooltip.vue
 import CanvasMenuItems from './CanvasMenuItems.vue'
 import DesignChatMenuItem from './DesignChatMenuItem.vue'
 import { useDesignChatContext } from './context/design-chat'
+import { usePresence } from './context/presence'
 import { useEditorStore } from './context/document-editor'
 import { useWorkspaceChrome, type FloatingChatContext } from '../workspace/workspace-chrome'
 
 const { paneId } = defineProps<{ paneId: string }>()
 const emit = defineEmits<{ ready: []; failed: []; openLint: []; pointer: [x: number, y: number]; pointerLeave: [] }>()
 const store = useEditorStore()
+const { following, stop: stopFollowing } = usePresence()
+const collaboration = useMessages('collaboration')
 const contextPoint = shallowRef<{ x: number; y: number }>()
 const { canvasMenu } = useDesignMenus(() => contextPoint.value)
 const { hosted } = useWorkspaceChrome()
@@ -116,6 +122,7 @@ const {
   hitTestSectionTitle,
   hitTestComponentLabel,
   hitTestFrameTitle,
+  hitTestStatusLabel,
 } = useCanvas(canvasRef, store, {
   layer: 'overlays',
   // The scene canvas reports a canvas that cannot start.
@@ -165,6 +172,18 @@ watch(isActivePane, (active) => {
   if (!active) cleanupInteractions()
 })
 onUnmounted(cleanupInteractions)
+
+const statusLabel = shallowRef<PlacedStatusLabel | null>(null)
+const { cursor: statusCursor } = useCanvasStatusLabels(canvasRef, store, {
+  hitTest: (x, y) => paneProfile.value.edits && !store.state.hostRestrictions.readOnly ? hitTestStatusLabel(x, y) : null,
+  onActivate(label) {
+    activatePane()
+    statusLabel.value = label
+  },
+})
+watch(() => [store.state.currentPageId, isActivePane.value, store.state.hostRestrictions.readOnly], () => {
+  statusLabel.value = null
+})
 
 const { detailMarker, cursor: markerCursor } = useCanvasIssueMarkers(canvasRef, store, {
   hitTest: (x, y) => hitTestIssueMarkers(getOverlayRenderer()?.issueMarkers ?? [], x, y),
@@ -275,7 +294,7 @@ const cursor = computed(() =>
     ? 'none'
     : toolCursor(
         store.state.activeTool,
-        markerCursor.value ?? cursorOverride.value
+        markerCursor.value ?? statusCursor.value ?? cursorOverride.value
       )
 )
 
@@ -336,6 +355,8 @@ function renameSelectedSection() {
           :data-pane-id="paneId"
           data-test-id="canvas-element"
           @drop.capture="drop"
+          @pointerdown.capture="stopFollowing"
+          @wheel.capture="stopFollowing"
           @pointerleave="emit('pointerLeave')"
           tabindex="-1"
           :style="{ cursor }"
@@ -345,6 +366,16 @@ function renameSelectedSection() {
         <div v-if="isDraggingOver" class="pointer-events-none absolute inset-0 grid place-items-center border-2 border-panel-focus bg-panel/65">
           Drop files here
         </div>
+        <div v-if="isActivePane && following" data-test-id="following"
+          class="pointer-events-none absolute inset-0 z-10 flex items-start justify-center border-2 border-primary pt-3">
+          <div class="pointer-events-auto flex max-w-[90%] items-center gap-3 rounded-lg border border-border bg-panel px-3 py-2 text-xs text-surface shadow-md">
+            <span class="truncate">{{ collaboration.followingPerson({ name: following.name }) }}</span>
+            <button type="button" class="shrink-0 cursor-pointer font-semibold text-primary hover:underline" @click="stopFollowing">
+              {{ collaboration.stopFollowingShort }}
+            </button>
+          </div>
+        </div>
+        <StatusLabelMenu :label="statusLabel" :canvas="canvasRef" @close="statusLabel = null" />
         <IssueMarkerTooltip :marker="detailMarker" :canvas="canvasRef" />
         <CanvasEyedropperLoupe :loupe="eyedropperLoupe" />
         <CanvasLabelEditor

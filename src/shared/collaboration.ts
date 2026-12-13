@@ -5,7 +5,8 @@ const chunkSize = 128 * 1024
 const maxText = Math.ceil(maxUpdateBytes / 3) * 4 + 4096
 
 export type Pointer = { pageId: string; x: number; y: number; selection: string[] }
-export type Participant = { id: string; userId: string; agentId?: string; name: string; kind: 'person' | 'agent'; pointer?: Pointer }
+export type PresenceView = { pageId: string; x: number; y: number; zoom: number }
+export type Participant = { id: string; userId: string; agentId?: string; name: string; kind: 'person' | 'agent'; pointer?: Pointer; view?: PresenceView }
 
 export type ServerMessage =
   | { type: 'sync'; state: string; doc: DocumentInfo; connection: string; participants: Participant[] }

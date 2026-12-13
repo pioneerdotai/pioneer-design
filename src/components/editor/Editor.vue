@@ -14,6 +14,7 @@ import { fetchFigmaImages } from '../../client/figma-images'
 import { joinDesign } from '../../client/collaboration'
 import { usePioneerTheme } from '../../client/pioneer-theme'
 import { workspaceTools } from '@/components/icons'
+import { providePresence } from './context/presence'
 import { provideDocumentEditor } from './context/document-editor'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -59,6 +60,7 @@ onMounted(() => {
 })
 const collaboration = joinDesign(editor, opening)
 const { doc, participants, connected, pending, ready } = collaboration
+providePresence(workspace, participants, collaboration.publishView)
 const canvasError = ref('')
 const error = computed(() => canvasError.value || collaboration.error.value)
 const leaving = ref(false)

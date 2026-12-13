@@ -1,29 +1,30 @@
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { editorPreferences, setEditorPreference } from '@/client/editor-preferences'
+import type { DesignCheckPreset } from '@/shared/editor-preferences'
 
-export const DESIGN_CHECK_PRESETS = ['recommended', 'strict', 'accessibility'] as const
-export type DesignCheckPreset = (typeof DESIGN_CHECK_PRESETS)[number]
+export { DESIGN_CHECK_PRESETS, type DesignCheckPreset } from '@/shared/editor-preferences'
 
-export const appPreferences = ref({
+export const appPreferences = computed(() => ({
   designCheck: {
-    showOnCanvas: false,
-    preset: 'recommended' as DesignCheckPreset,
-    disabledRules: [] as string[],
+    showOnCanvas: editorPreferences.showDesignIssues,
+    preset: editorPreferences.designCheckPreset,
+    disabledRules: editorPreferences.disabledDesignRules,
   },
-})
+}))
 
 export function setDesignCheckPreset(preset: DesignCheckPreset) {
-  appPreferences.value.designCheck.preset = preset
+  setEditorPreference('designCheckPreset', preset)
 }
 
 export function setDesignIssuesOnCanvas(show: boolean | 'indeterminate') {
-  appPreferences.value.designCheck.showOnCanvas = show === true
+  setEditorPreference('showDesignIssues', show === true)
 }
 
 export function turnOffDesignCheckRule(id: string) {
-  const rules = appPreferences.value.designCheck.disabledRules
-  if (!rules.includes(id)) rules.push(id)
+  const rules = editorPreferences.disabledDesignRules
+  if (!rules.includes(id)) setEditorPreference('disabledDesignRules', [...rules, id])
 }
 
 export function turnOnDesignCheckRules() {
-  appPreferences.value.designCheck.disabledRules = []
+  setEditorPreference('disabledDesignRules', [])
 }

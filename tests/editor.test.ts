@@ -84,13 +84,17 @@ test('existing icon preferences gain editor defaults and changes stay per user',
     expect(initial).toMatchObject({ ...legacy, zoomSpeed: 1, showMinimap: true })
     const patch = {
       zoomSpeed: 0.5, workspaceLayout: 'layout', showMinimap: false,
+      designCheckPreset: 'strict', disabledDesignRules: ['no-empty-frames'] as string[], showDesignIssues: true,
       snapping: { geometry: true, objects: false, pixelGrid: true },
       fontProviders: { google: false, fontsource: true, bunny: false, fontshare: true },
     } as const
     await accessIconPreferences(directory, 'alice', patch)
     await accessIconPreferences(directory, 'alice', { onlineFonts: false })
     expect(await accessIconPreferences(directory, 'alice')).toMatchObject({ ...legacy, ...patch, onlineFonts: false })
-    expect(await accessIconPreferences(directory, 'bob')).toMatchObject({ zoomSpeed: 1, workspaceLayout: null })
+    expect(await accessIconPreferences(directory, 'bob')).toMatchObject({
+      zoomSpeed: 1, workspaceLayout: null, designCheckPreset: 'recommended', disabledDesignRules: [], showDesignIssues: false,
+    })
+    expect(iconPreferences.partial().safeParse({ designCheckPreset: 'unknown' }).success).toBe(false)
     expect(iconPreferences.partial().safeParse({ zoomSpeed: -1 }).success).toBe(false)
     expect(iconPreferences.partial().safeParse({ snapping: { geometry: true } }).success).toBe(false)
   } finally {

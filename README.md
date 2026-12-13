@@ -85,6 +85,21 @@ The lib0 patch lets Yjs freeze the surrounding records in development while
 leaving nonempty typed arrays in imported FIG text data intact. The browser
 check for TX-08 opens a downloaded checklist through the collaboration server.
 
+## Statuses and collaboration
+
+Choose a section, frame, component, component set or instance to set its status in
+Design. Click a status on the canvas to change it. With no selection, open Statuses
+to edit the document workflow. Apply records a single undo step, including any
+reassigned layers. If someone edits the workflow during a draft, Cancel reloads
+the current statuses. The Lint preset, disabled rules and canvas markers are
+saved separately for each user.
+
+Hover a page to see who is there. Follow a participant from that list or the
+header to share their page, centre point and zoom. Escape, Stop following or
+local navigation returns control. View → Multiplayer cursors only affects the
+local overlay. The browser tests use two independent connections to the same
+document under the local development account.
+
 ## Components, libraries and specs
 
 Use View → Publish library to save a revision in this Pioneer installation. In a

@@ -11,7 +11,7 @@ const documentEditor: InjectionKey<EditorStore> = Symbol('design-document-editor
 
 export function provideDocumentEditor(editor: Editor) {
   const state = Object.assign(editor.state, {
-    showRemoteCursors: true, iconPickerOpen: false, paletteOpen: false,
+    statusesOpen: false, showRemoteCursors: true, iconPickerOpen: false, paletteOpen: false,
     variablesOpen: false, renameSelectionOpen: false, toolbarSettingsOpen: false,
     showUI: true, showRulers: true, preparation: null as EditorPreparation | null,
     documentColorSpace: editor.graph.documentColorSpace,

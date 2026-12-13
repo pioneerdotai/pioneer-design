@@ -77,6 +77,7 @@ useEditorKeyboard({
 })
 const editorLabels = useMessages('editor')
 const panels = useMessages('panels')
+const StatusesDialog = defineAsyncComponent(() => import('../statuses/StatusesDialog.vue'))
 const VariablesDialog = defineAsyncComponent(() => import('../variables/VariablesDialog.vue'))
 const variablesOpen = toRef(editor.state, 'variablesOpen')
 const LibraryManager = defineAsyncComponent(() => import('../libraries/LibraryManagerDialog.vue'))
@@ -94,7 +95,10 @@ function closeLibraryDialogs() {
 }
 onScopeDispose(closeLibraryDialogs)
 watch(() => editor.state.hostRestrictions.readOnly, locked => {
-  if (locked) closeLibraryDialogs()
+  if (locked) {
+    closeLibraryDialogs()
+    editor.state.statusesOpen = false
+  }
 })
 const showLeft = ref(true)
 const previewing = computed(() => resolveEditorProfile(editor.state).live !== null)
@@ -235,6 +239,7 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
     <EditorSettings v-if="editor.settingsOpen.value" />
     <DocumentImport ref="importer" @open="emit('open', $event)" />
     <TokenImportDialog v-if="bundle && !readOnly" v-model:open="tokensOpen" :bundle />
+    <StatusesDialog v-if="editor.state.statusesOpen && !readOnly" />
     <VariablesDialog v-if="variablesOpen" v-model:open="variablesOpen" />
   </div>
 </template>

@@ -36,6 +36,8 @@ import PositionSection from '@/components/properties/PositionSection.vue'
 import ScaleSection from '@/components/properties/ScaleSection.vue'
 import SelectionColorsSection from '@/components/properties/selection/SelectionColorsSection.vue'
 import StrokeSection from '@/components/properties/stroke/StrokeSection.vue'
+import StatusSection from '@/components/statuses/StatusSection.vue'
+import StatusesSection from '@/components/statuses/StatusesSection.vue'
 import VariablesSection from '@/components/properties/VariablesSection.vue'
 import { COMPONENT_TYPES, sceneNodeIcon } from '@/components/icons'
 import PanelHeader from '@/components/ui/panel/PanelHeader.vue'
@@ -146,6 +148,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
             </template>
           </PanelHeader>
           <TextContentSection v-if="node?.type === 'TEXT'" :node-id="node.id" />
+          <StatusSection />
           <ComponentPropertiesSection v-if="selected.length > 1 || node?.type === 'INSTANCE'" />
           <VariantAuthoringSection v-if="node?.type === 'COMPONENT_SET' || (node?.parentId && editor.getNode(node.parentId)?.type === 'COMPONENT_SET')" />
           <ComponentPropertyListSection />
@@ -177,6 +180,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
         </RetainedPanel>
         <template v-if="!isFrameTool && !selected.length">
           <PageSection />
+          <StatusesSection />
           <DocumentSection v-if="!editor.state.hostRestrictions.readOnly" />
           <VariablesSection @open-dialog="emit('openVariables')" />
           <ExportSection />

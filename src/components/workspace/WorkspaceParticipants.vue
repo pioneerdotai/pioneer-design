@@ -1,46 +1,53 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Bot } from 'lucide-vue-next'
-import { AvatarFallback, AvatarImage, AvatarRoot } from 'reka-ui'
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger } from 'reka-ui'
+import { useMessages } from '@open-pencil/vue/i18n'
 import type { DesignParticipant } from '@/client/collaboration'
+import { usePresence } from '@/components/editor/context/presence'
+import AppDropdownMenuRoot from '@/components/ui/menu/AppDropdownMenuRoot.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
+import ParticipantAvatar from './ParticipantAvatar.vue'
 
 const { participants } = defineProps<{ participants: readonly DesignParticipant[] }>()
+const { following, toggle } = usePresence()
+const messages = useMessages('collaboration')
 const visibleCount = 3
-const people = computed(() => {
-  const identities = new Map<string, DesignParticipant>()
-  for (const person of participants) {
-    const key = person.kind === 'agent' ? 'agent:' + person.agentId : 'human:' + person.userId
-    if (!identities.has(key) || person.self) identities.set(key, person)
-  }
-  return [...identities.values()].sort((first, second) => Number(second.self) - Number(first.self))
-})
+// Two windows of the same account can be working on different pages.
+const people = computed(() => [...participants].sort((a, b) => Number(b.self) - Number(a.self)))
 const overflow = computed(() => people.value.slice(visibleCount))
 
 function label(person: DesignParticipant) {
   if (person.self) return person.name + ' · You'
+  if (person.view) return following.value?.id === person.id
+    ? messages.value.stopFollowing({ name: person.name }) : messages.value.follow({ name: person.name })
   return person.kind === 'agent' && person.name !== 'Pioneer agent' ? person.name + ' · Agent' : person.name
 }
+
+const badge = 'relative flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[var(--design-title-bar,var(--color-panel))] bg-hover text-2xs font-semibold text-surface focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary'
 </script>
 
 <template>
   <div v-if="people.length" class="isolate flex shrink-0 -space-x-1.5" role="group" aria-label="Participants">
     <Tip v-for="person in people.slice(0, visibleCount)" :key="person.id" as-child :label="label(person)" side="bottom">
-      <AvatarRoot class="relative flex size-6 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--design-title-bar,var(--color-panel))] bg-hover
-        text-2xs font-semibold text-surface focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary"
-        :aria-label="label(person)" role="img" tabindex="0">
-        <AvatarImage v-if="person.avatarUrl" :src="person.avatarUrl" crossorigin="anonymous" referrer-policy="no-referrer"
-          alt="" aria-hidden="true" class="size-full object-cover" />
-        <AvatarFallback class="flex size-full items-center justify-center" aria-hidden="true">
-          <Bot v-if="person.kind === 'agent'" class="size-3" />
-          <span v-else>{{ Array.from(person.name)[0]?.toUpperCase() }}</span>
-        </AvatarFallback>
-      </AvatarRoot>
+      <button v-if="!person.self && person.view" type="button" :class="badge"
+        class="cursor-pointer hover:z-10 hover:ring-1 hover:ring-primary aria-pressed:z-10 aria-pressed:ring-2 aria-pressed:ring-primary"
+        :aria-label="label(person)" :aria-pressed="following?.id === person.id" @click="toggle(person)">
+        <ParticipantAvatar :person class="size-5" />
+      </button>
+      <ParticipantAvatar v-else :person :class="badge" :aria-label="label(person)" role="img" tabindex="0" />
     </Tip>
-    <Tip v-if="overflow.length" as-child :label="overflow.map(label).join(', ')" side="bottom">
-      <span class="relative flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[var(--design-title-bar,var(--color-panel))] bg-hover px-0.5
-        text-2xs font-semibold text-surface focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary"
-        :aria-label="overflow.map(label).join(', ')" role="img" tabindex="0">+{{ overflow.length }}</span>
-    </Tip>
+    <AppDropdownMenuRoot v-if="overflow.length">
+      <DropdownMenuTrigger :class="badge" class="cursor-pointer px-0.5" :aria-label="messages.morePeople({ count: String(overflow.length) })">
+        +{{ overflow.length }}
+      </DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent class="menu design-chrome max-h-[70vh] overflow-y-auto text-sm" align="end" :side-offset="4">
+          <DropdownMenuItem v-for="person in overflow" :key="person.id" class="menu-row" :disabled="!person.view" @select="toggle(person)">
+            <ParticipantAvatar :person class="size-5 text-2xs" />
+            {{ label(person) }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </AppDropdownMenuRoot>
   </div>
 </template>

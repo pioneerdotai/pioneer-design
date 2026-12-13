@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ICON_NAME } from '@open-pencil/scene-graph/icons'
 import { z } from 'zod'
-import { editorDefaults, zoomSpeeds } from '../../shared/editor-preferences'
+import { DESIGN_CHECK_PRESETS, editorDefaults, zoomSpeeds } from '../../shared/editor-preferences'
 import { withDocument } from '../collaboration/room'
 
 export const iconPreferences = z.object({
@@ -17,6 +17,9 @@ export const iconPreferences = z.object({
   libraryPriorities: z.record(z.string().max(256), z.number().finite()).optional(),
   workspaceLayout: z.string().max(8192).nullable().optional(),
   zoomSpeed: z.literal(zoomSpeeds).optional(),
+  designCheckPreset: z.enum(DESIGN_CHECK_PRESETS).optional(),
+  disabledDesignRules: z.array(z.string().min(1).max(160)).max(512).optional(),
+  showDesignIssues: z.boolean().optional(),
   showMinimap: z.boolean().optional(),
   snapping: z.object({ geometry: z.boolean(), objects: z.boolean(), pixelGrid: z.boolean() }).optional(),
   onlineFonts: z.boolean().optional(),

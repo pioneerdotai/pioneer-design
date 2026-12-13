@@ -31,7 +31,7 @@ async function waitForEditor(page: Page | Frame) {
   })
 }
 
-export const test = base.extend<{ doc: { reopen: () => Promise<void> } }>({
+export const test = base.extend<{ doc: { reopen: (target?: Page) => Promise<void> } }>({
   doc: [async ({ page, request }, use) => {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
@@ -45,10 +45,10 @@ export const test = base.extend<{ doc: { reopen: () => Promise<void> } }>({
     })
     await expect(prefs).toBeOK()
     await expect(await request.post(url() + 'api/documents?title=' + title)).toBeOK()
-    async function reopen() {
-      await page.goto(url(), { waitUntil: 'domcontentloaded' })
-      await page.getByRole('button', { name: 'Open ' + title, exact: true }).click({ timeout: 30_000 })
-      await waitForEditor(page)
+    async function reopen(target = page) {
+      await target.goto(url(), { waitUntil: 'domcontentloaded' })
+      await target.getByRole('button', { name: 'Open ' + title, exact: true }).click({ timeout: 30_000 })
+      await waitForEditor(target)
     }
     await reopen()
     await use({ reopen })

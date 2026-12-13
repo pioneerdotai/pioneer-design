@@ -12,6 +12,8 @@ import { useFlatReorderDrag } from '@open-pencil/vue/shared/drag'
 
 import { useEditorStore } from '@/components/editor/context/document-editor'
 import { appPreferences } from '@/components/design-check/model/preferences'
+import ParticipantAvatar from '@/components/workspace/ParticipantAvatar.vue'
+import PageParticipants from '@/components/workspace/PageParticipants.vue'
 import PageIssueBadge from '@/components/design-check/PageIssueBadge.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppContextMenuRoot from '@/components/ui/menu/AppContextMenuRoot.vue'
@@ -145,7 +147,7 @@ function setupPageRowRef(
                 >
                   <div :class="pageStyles(pg, currentPageId).dividerLine()" />
                 </div>
-                <template v-else>
+                <PageParticipants v-else v-slot="{ people }" :page-id="pg.id">
                   <button
                     data-test-id="pages-item"
                     :class="pageStyles(pg, currentPageId).item()"
@@ -155,8 +157,13 @@ function setupPageRowRef(
                     <icon-lucide-file :class="pageStyles(pg, currentPageId).icon()" />
                     <span :class="pageStyles(pg, currentPageId).label()">{{ pg.name }}</span>
                     <PageIssueBadge :counts="pageIssues(pg.id)" />
+                    <span v-if="people.length" data-test-id="page-presence" class="flex shrink-0 -space-x-1">
+                      <ParticipantAvatar v-for="person in people.slice(0, 3)" :key="person.id" :person role="img"
+                        :aria-label="person.name" class="size-[18px] border border-panel bg-panel-selected-muted text-[10px]" />
+                      <span v-if="people.length > 3" class="relative rounded-full bg-panel px-1 text-[10px]">+{{ people.length - 3 }}</span>
+                    </span>
                   </button>
-                </template>
+                </PageParticipants>
                 <div
                   v-if="pageDropPosition(pg) === 'after'"
                   data-test-id="pages-drop-indicator"
