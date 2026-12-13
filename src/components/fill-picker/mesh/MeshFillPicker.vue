@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tv } from 'tailwind-variants'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { colorToHexRaw, tryParseColor } from '@open-pencil/scene-graph/color'
 import {
@@ -59,6 +59,10 @@ const selected = computed(() =>
 )
 const selectedColor = computed(() => mesh.colors[selected.value])
 
+// A canvas redraw can refresh the mesh between keystrokes and the change event.
+const hexDraft = ref<string | null>(null)
+watch(selected, () => { hexDraft.value = null })
+
 function pointLabel(index: number) {
   const { column, row } = meshCell(mesh, index)
   return panels.value.meshPoint({ column: column + 1, row: row + 1 })
@@ -75,6 +79,7 @@ function setColor(color: Color) {
 function setHex(event: Event) {
   const input = event.target
   if (!(input instanceof HTMLInputElement)) return
+  hexDraft.value = null
   const parsed = tryParseColor(`#${inputValue(event)}`)
   if (parsed) setColor({ ...parsed, a: selectedColor.value.a })
   else input.value = colorToHexRaw(selectedColor.value)
@@ -184,10 +189,12 @@ function setHex(event: Event) {
       <template #value>
         <input
           class="min-w-0 flex-1 border-none bg-transparent font-mono text-2xs text-surface outline-none"
-          :value="colorToHexRaw(selectedColor)"
+          :value="hexDraft ?? colorToHexRaw(selectedColor)"
           :aria-label="panels.meshPointColor"
           maxlength="6"
+          @input="hexDraft = inputValue($event)"
           @change="setHex"
+          @blur="hexDraft = null"
         />
       </template>
     </PaintField>

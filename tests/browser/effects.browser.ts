@@ -58,6 +58,10 @@ test('FX-01 Edit and undo a mesh color, FX-02 select a point and mirror its hand
   await color.click()
   const original = await color.inputValue()
   await color.fill('FF0088')
+  // Force the same inspector refresh that can arrive while a mesh point is being edited.
+  await page.evaluate(() => { window.design.state.sceneVersion++; window.design.requestRender() })
+  await frame(page)
+  await expect(color).toHaveValue('FF0088')
   await color.press('Tab')
   await frame(page)
   await expect(color).toHaveValue(/ff0088/i)
