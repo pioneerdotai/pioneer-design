@@ -161,9 +161,20 @@ test('IO-06 Open draw.io XML, DIO, PNG and SVG as shapes with attached connector
   }
 })
 
+async function editLabel(page: Page, text: string) {
+  await page.keyboard.press('Enter')
+  // The editor opens its text input on the next animation frame.
+  await expect(page.locator('[data-canvas-text-input]')).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type(text)
+  await page.keyboard.press('Escape')
+  expect(await scene(page)).toContainEqual(expect.objectContaining({ text }))
+}
+
 test('IO-07 Edit the label and position of an imported Mermaid node', async ({ page }) => {
-  await pick(page, [file('Plan.mermaid','flowchart LR\n A[Start] --> B[Finish]')])
-  await opened(page, 'Plan')
+  const name = 'Plan-' + test.info().repeatEachIndex
+  await pick(page, [file(name + '.mermaid', 'flowchart LR\n A[Start] --> B[Finish]')])
+  await opened(page, name)
   const x = await page.evaluate(() => {
     const ed = window.design
     const shape = [...ed.graph.getAllNodes()].find(n => n.name === 'Start' && n.type === 'SHAPE_WITH_TEXT')!
@@ -172,27 +183,22 @@ test('IO-07 Edit the label and position of an imported Mermaid node', async ({ p
   })
   await page.keyboard.press('ArrowRight')
   expect(await page.evaluate(() => window.design.getSelectedNode()?.x)).toBe(x + 1)
-  await page.keyboard.press('Enter')
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.type('Begin')
-  await page.keyboard.press('Escape')
-  await back(page, 'Plan')
+  await editLabel(page, 'Begin')
+  await back(page, name)
   expect(await scene(page)).toContainEqual(expect.objectContaining({ text: 'Begin' }))
 })
 
 test('IO-08 Open HTML as editable layers with scripts disabled', async ({ page }) => {
-  await pick(page, [file('Page.xhtml', html + '<script>parent.document.title="ran"</script>')])
-  await opened(page, 'Page')
+  const name = 'Page-' + test.info().repeatEachIndex
+  await pick(page, [file(name + '.xhtml', html + '<script>parent.document.title="ran"</script>')])
+  await opened(page, name)
   expect(await page.title()).not.toBe('ran')
   await page.evaluate(() => {
     const ed = window.design
     ed.select([[...ed.graph.getAllNodes()].find(n => n.text === 'Placed card')!.id])
   })
-  await page.keyboard.press('Enter')
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.type('Updated')
-  await page.keyboard.press('Escape')
-  await back(page, 'Page')
+  await editLabel(page, 'Updated')
+  await back(page, name)
   expect(await scene(page)).toContainEqual(expect.objectContaining({ text: 'Updated' }))
 })
 
