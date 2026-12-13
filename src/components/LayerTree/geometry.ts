@@ -1,8 +1,6 @@
 import { computed } from 'vue'
 
-function remToPx(rem: number) {
-  return rem * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-}
+import { remToPx } from '@/components/ui/geometry'
 
 // Virtualized offsets, both display/rename rows and the drop indicator must use the same geometry.
 // It is in rem so the rows follow the interface size; scroll math and the virtualizer take pixels.

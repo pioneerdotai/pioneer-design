@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, toRef, watch } from 'vue'
-import { X, PanelLeft, Play, RotateCcw } from 'lucide-vue-next'
+import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, toRef, useTemplateRef, watch } from 'vue'
+import { X, PanelLeft, Pause, Play, RotateCcw } from 'lucide-vue-next'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { useEditorStore } from './context/document-editor'
 import { workspaceLayoutStorage } from '@/client/editor-preferences'
@@ -46,16 +46,29 @@ const { enabled: canRedo, run: redo } = getCommand('edit.redo')
 const previewKey = 'Mod+Alt+Enter'
 const { shortcuts, notice, dismiss, convert, common } = provideClipboard(editor, () => hydrated && !leaving)
 const menuLabels = useMessages('menu')
-useEditorKeyboard({ shortcuts: [
-  ...shortcuts, ...useWorkspaceCommands().shortcuts,
-  { id: 'toggle-ui', keys: 'Mod+\\', view: true, run: () => { editor.state.showUI = !editor.state.showUI } },
-  { id: 'split-right', keys: 'Mod+Shift+\\', view: true, run: () => { editor.splitPane(editor.activePaneId.value, 'horizontal') } },
-  { id: 'text-link', keys: 'Mod+K', run: () => {
-    if (editor.getSelectedNode()?.type !== 'TEXT') return false
-    requestTextLink()
-  } },
-  { id: 'toggle-preview', keys: previewKey, view: true, run: () => editor.togglePlay() },
-] })
+const workspace = useTemplateRef<HTMLElement>('workspace')
+useEditorKeyboard({
+  // Focus can return to the canvas before Escape closes a popover or cancels a drag.
+  // Leave the selection and Preview intact until the innermost control has handled it.
+  ignore: event => {
+    if (event.key !== 'Escape' || !workspace.value) return false
+    if (workspace.value.querySelector('[data-motion-dragging], [aria-haspopup="dialog"][aria-expanded="true"]')) return true
+    for (const island of workspace.value.querySelectorAll('[data-island]')) {
+      if (island.shadowRoot?.querySelector('[data-island-overlay][data-state="open"]')) return true
+    }
+    return false
+  },
+  shortcuts: [
+    ...shortcuts, ...useWorkspaceCommands().shortcuts,
+    { id: 'toggle-ui', keys: 'Mod+\\', view: true, run: () => { editor.state.showUI = !editor.state.showUI } },
+    { id: 'split-right', keys: 'Mod+Shift+\\', view: true, run: () => { editor.splitPane(editor.activePaneId.value, 'horizontal') } },
+    { id: 'text-link', keys: 'Mod+K', run: () => {
+      if (editor.getSelectedNode()?.type !== 'TEXT') return false
+      requestTextLink()
+    } },
+    { id: 'toggle-preview', keys: previewKey, view: true, run: () => editor.togglePlay() },
+  ]
+})
 const editorLabels = useMessages('editor')
 const panels = useMessages('panels')
 const VariablesDialog = defineAsyncComponent(() => import('../variables/VariablesDialog.vue'))
@@ -91,6 +104,10 @@ watch([canShowLeft, inspectorVisible], () => {
   void nextTick(() => { handlesReady.value = true })
 }, { immediate: true })
 const inspectorTab = ref('design')
+const MotionTimeline = defineAsyncComponent(() => import('../motion/timeline/MotionTimeline.vue'))
+const timelineShown = computed(() => inspectorVisible.value && inspectorTab.value === 'motion')
+const previewMotion = computed(() => editor.playMotionState())
+const verticalStyles = tv(splitterTheme)({ direction: 'vertical' })
 const actionError = ref('')
 const ready = ref(false)
 const splitStyles = tv(splitterTheme)({ direction: 'horizontal' })
@@ -123,7 +140,7 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
 </script>
 
 <template>
-  <div class="editor">
+  <div ref="workspace" class="editor">
     <WorkspaceHeader v-if="editor.state.showUI" :document-title="doc.title" :status="saveStatus" :busy="leaving" :participants
       :chat-disabled="!hydrated" :read-chat-context="readChatContext"
       :can-undo="!readOnly && canUndo" :can-redo="!readOnly && canRedo" @back="emit('back')" @undo="undo" @redo="redo"
@@ -153,19 +170,39 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
           <div :class="splitStyles.divider()" />
         </SplitterResizeHandle>
       </template>
-      <SplitterPanel id="canvas" :order="1" :min-size="30" class="canvas-panel flex min-h-0 min-w-0">
-        <CanvasSplitRoot @ready="ready = true" @failed="emit('failed')" @open-lint="inspectorTab = 'lint'"
-          @pointer="(x: number, y: number) => emit('pointer', x, y)" @pointer-leave="emit('pointerLeave')" />
-        <EditorToolbar v-if="editor.state.showUI && ready && !previewing && !readOnly" @failed="actionError = $event" />
-        <div v-if="preparing && !error" data-test-id="canvas-preparation"
-          class="absolute inset-0 z-40 grid place-items-center bg-panel text-sm text-muted" role="status">
-          {{ hydrated ? 'Preparing canvas…' : 'Loading design…' }}
-        </div>
-        <div v-if="previewing && !split" class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-panel px-2 py-1 shadow-lg">
-          <span class="truncate px-1">{{ doc.title }}</span>
-          <IconButton label="Reset preview" @click="editor.resetPlay()"><RotateCcw :size="14" /></IconButton>
-          <IconButton label="Exit preview" @click="editor.stopPlay()"><X :size="14" /></IconButton>
-        </div>
+      <SplitterPanel id="canvas" :order="1" :min-size="30" class="flex min-h-0 min-w-0">
+        <SplitterGroup direction="vertical" class="flex-1">
+          <SplitterPanel id="stage" :order="0" :min-size="40" class="canvas-panel flex min-h-0 min-w-0">
+            <CanvasSplitRoot @ready="ready = true" @failed="emit('failed')" @open-lint="inspectorTab = 'lint'"
+              @pointer="(x: number, y: number) => emit('pointer', x, y)" @pointer-leave="emit('pointerLeave')" />
+            <EditorToolbar v-if="editor.state.showUI && ready && !previewing && !readOnly" @failed="actionError = $event" />
+            <div v-if="preparing && !error" data-test-id="canvas-preparation"
+              class="absolute inset-0 z-40 grid place-items-center bg-panel text-sm text-muted" role="status">
+              {{ hydrated ? 'Preparing canvas…' : 'Loading design…' }}
+            </div>
+            <div v-if="previewing && !split" class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-panel px-2 py-1 shadow-lg">
+              <span class="truncate px-1">{{ doc.title }}</span>
+              <IconButton v-if="previewMotion" data-property="preview-motion"
+                :label="previewMotion === 'playing' ? editorLabels.pausePreview : editorLabels.playPreview"
+                @click="editor.togglePlayMotion()">
+                <Pause v-if="previewMotion === 'playing'" :size="14" />
+                <Play v-else :size="14" />
+              </IconButton>
+              <IconButton data-property="preview-reset" label="Reset preview" @click="editor.resetPlay()"><RotateCcw :size="14" /></IconButton>
+              <IconButton label="Exit preview" @click="editor.stopPlay()"><X :size="14" /></IconButton>
+            </div>
+          </SplitterPanel>
+          <template v-if="timelineShown">
+            <SplitterResizeHandle data-test-id="motion-timeline-splitter-handle"
+              :class="verticalStyles.handle()" aria-label="Resize timeline">
+              <div :class="verticalStyles.divider()" />
+            </SplitterResizeHandle>
+            <SplitterPanel id="timeline" :order="1" :default-size="30" :min-size="12" :max-size="60"
+              class="flex min-h-0" :inert="readOnly">
+              <MotionTimeline />
+            </SplitterPanel>
+          </template>
+        </SplitterGroup>
       </SplitterPanel>
       <template v-if="inspectorVisible">
         <SplitterResizeHandle :disabled="!handlesReady" :class="splitStyles.handle()" aria-label="Resize inspector">

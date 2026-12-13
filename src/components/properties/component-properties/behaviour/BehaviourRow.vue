@@ -54,7 +54,9 @@ function variantValues(boolean: BehaviourBooleanControl) {
 const MAPPING_SIDES = ['on', 'off'] as const
 
 const mappingLabel = (side: 'on' | 'off') =>
-  side === 'on' ? behaviourMessages.value.behaviourOnValue : behaviourMessages.value.behaviourOffValue
+  side === 'on'
+    ? behaviourMessages.value.behaviourOnValue
+    : behaviourMessages.value.behaviourOffValue
 
 function setMapping(boolean: BehaviourBooleanControl, side: 'on' | 'off', choice: string) {
   emit('mapValue', {
@@ -136,7 +138,9 @@ function numberLabel(field: NumberSetting) {
       >
         <PanelFieldGroup v-for="side in MAPPING_SIDES" :key="side" :label="mappingLabel(side)">
           <AppSelect
-            :label="behaviourMessages.behaviourValueField({ value: label, side: mappingLabel(side) })"
+            :label="
+              behaviourMessages.behaviourValueField({ value: label, side: mappingLabel(side) })
+            "
             :model-value="value[side] ?? ''"
             :options="variantValues(value)"
             :data-property="`behaviour-value-${id}-${side}`"

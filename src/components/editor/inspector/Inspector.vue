@@ -74,6 +74,8 @@ function openSelectedInstanceReview() {
 const { getCommand } = useEditorCommands()
 const goToMainComponent = getCommand('selection.goToMainComponent')
 const detachInstance = getCommand('selection.detachInstance')
+const MotionPanel = defineAsyncComponent(() => import('@/components/motion/panel/MotionPanel.vue'))
+const motionMessages = useMessages('panels/motion')
 const panels = useMessages('panels')
 const checkMessages = useMessages('design-check')
 const tabStyles = tv(propertiesTabsTheme)()
@@ -99,6 +101,10 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
     <TabsRoot v-model="active" class="flex min-h-0 flex-1 flex-col">
       <TabsList :class="tabStyles.list()">
         <TabsTrigger value="design" :class="tabStyles.trigger()">{{ panels.design }}</TabsTrigger>
+        <TabsTrigger value="motion" data-test-id="properties-tab-motion" :class="tabStyles.trigger()">
+          <icon-lucide-diamond :class="tabStyles.icon()" aria-hidden="true" />
+          <span class="sr-only @[13rem]/tabs:not-sr-only">{{ motionMessages.motion }}</span>
+        </TabsTrigger>
         <TabsTrigger value="code" :class="tabStyles.trigger()" aria-label="Code">
           <icon-lucide-code :class="tabStyles.icon()" />
         </TabsTrigger>
@@ -144,7 +150,7 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
           <VariantAuthoringSection v-if="node?.type === 'COMPONENT_SET' || (node?.parentId && editor.getNode(node.parentId)?.type === 'COMPONENT_SET')" />
           <ComponentPropertyListSection />
           <SlotAuthoringSection />
-          <BehaviourPanel v-if="node?.type === 'COMPONENT' || node?.type === 'COMPONENT_SET'" />
+          <BehaviourPanel v-if="node" />
           <FramePresetSelect v-if="node?.type === 'FRAME' && !readIcon(node)" />
           <IconSection />
           <StickySection />
@@ -175,6 +181,9 @@ const container = computed(() => node.value && ['FRAME', 'GROUP', 'SECTION'].inc
           <VariablesSection @open-dialog="emit('openVariables')" />
           <ExportSection />
         </template>
+      </TabsContent>
+      <TabsContent value="motion" :inert="editor.state.hostRestrictions.readOnly" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scrollbar-thin">
+        <MotionPanel />
       </TabsContent>
       <TabsContent value="code" class="min-h-0 flex-1 overflow-auto">
         <CodePanel />
