@@ -130,6 +130,9 @@ for (const kind of ['select', 'dropdownMenu'] as const) {
     const ids = await overlay(page, kind)
     const { screen, trigger, apple } = await preview(page, ids.screen)
     await trigger.press('ArrowDown')
+    // A canvas repaint while the list is open must preserve its state and focus.
+    await page.evaluate(() => window.design.requestRepaint())
+    await frame(page)
     const item = kind === 'select' ? 'option' : 'menuitem'
     await expect(screen.getByRole(item, { name: 'Apple' })).toBeFocused()
     await page.keyboard.press('ArrowDown')

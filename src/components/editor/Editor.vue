@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowReactive, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowReactive, ref, watch } from 'vue'
 import { createDefaultEditorState, createEditor } from '@open-pencil/core'
 import { createShaderRasterizer } from '@open-pencil/vue/canvas/surface'
 import { designIcons } from '@/shared/design-icons'
@@ -78,13 +78,14 @@ function participantColor(id: string) {
   return colors[index]
 }
 
-watchEffect(() => {
-  state.presenceCursors = !workspace.state.showRemoteCursors ? [] : participants.value.flatMap(person =>
-    !person.self && person.pointer?.pageId === state.currentPageId ? [{
+// Cursors are a canvas overlay. A scene change here would reset active Preview controls.
+watch([participants, () => state.currentPageId, () => workspace.state.showRemoteCursors], ([people, page, visible]) => {
+  state.presenceCursors = !visible ? [] : people.flatMap(person =>
+    !person.self && person.pointer?.pageId === page ? [{
       ...person.pointer, id: person.id, kind: person.kind, name: person.name, color: participantColor(person.userId),
     }] : [])
-  editor.requestRender()
-})
+  editor.requestRepaint()
+}, { immediate: true })
 
 async function save() {
   await collaboration.connect()
