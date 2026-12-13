@@ -14,7 +14,8 @@ import AppInput from '@/components/ui/input/AppInput.vue'
 import PanelHeader from '@/components/ui/panel/PanelHeader.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 import { api } from '@/client/client-api'
-import { limit, maxTitleLength, type DocumentAction, type DocumentInfo } from '@/shared/documents'
+import DocumentImport from './DocumentImport.vue'
+import { maxTitleLength, type DocumentAction, type DocumentInfo } from '@/shared/documents'
 import DesignFileRow from './DesignFileRow.vue'
 import { loadEditorPreferences } from '@/client/editor-preferences'
 import WorkspaceHeader from './WorkspaceHeader.vue'
@@ -43,7 +44,7 @@ const sort = ref<Sort>('modified')
 const title = ref('')
 const form = ref<{ kind: 'create' } | { kind: 'rename'; design: DocumentInfo }>()
 const confirmation = ref<Confirmation>()
-const picker = ref<HTMLInputElement>()
+const importer = ref<InstanceType<typeof DocumentImport>>()
 const sortOptions = computed<{ value: Sort; label: string; disabled?: boolean }[]>(() => [
   { value: 'modified', label: section.value === 'trash' ? 'Recently deleted' : 'Recently modified' },
   { value: 'title', label: 'Name' },
@@ -98,21 +99,18 @@ function open(design: DocumentInfo) {
   })
 }
 
-async function create(file?: File) {
+async function create() {
   await loadEditorPreferences()
-  if (file && (!/\.fig$/i.test(file.name) || file.size > limit)) throw new Error('Select a .fig file up to 8 MiB.')
-  const name = (file ? file.name.replace(/\.fig$/i, '').slice(0, maxTitleLength) : title.value).trim()
+  const name = title.value.trim()
   if (!name) throw new Error('Enter a design name.')
-  if (file) {
-    const { openFig } = await import('@/client/fig')
-    await openFig(await file.arrayBuffer())
-  }
   const doc: DocumentInfo = await (await api('documents?' + new URLSearchParams({ title: name }), {
     method: 'POST',
-    body: file,
-    headers: file ? { 'Content-Type': 'application/octet-stream' } : undefined,
   })).json()
   form.value = undefined
+  showDocument(doc)
+}
+
+function showDocument(doc: DocumentInfo) {
   selectSection('designs')
   query.value = ''
   active.value = doc
@@ -187,13 +185,6 @@ function selectTitle(event: FocusEvent) {
   if (event.target instanceof HTMLInputElement) event.target.select()
 }
 
-function importFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (file) void run(() => create(file))
-}
-
 function closeApp(close: () => void) {
   close()
 }
@@ -211,7 +202,7 @@ onMounted(() => {
 
 <template>
   <Suspense v-if="active">
-    <Editor :doc="active" @back="back" />
+    <Editor :key="active.id" :doc="active" @open="showDocument" @back="back" />
     <template #fallback><p class="design-chrome status text-sm" role="status">Opening design…</p></template>
   </Suspense>
   <div v-else class="design-chrome flex h-full flex-col overflow-hidden bg-canvas">
@@ -223,11 +214,11 @@ onMounted(() => {
             <AppButton class="flex-1 justify-start text-sm" color="primary" variant="solid" :disabled="busy" @click="newDesign">
               <icon-lucide-plus class="size-3.5" aria-hidden="true" /> New design
             </AppButton>
-            <AppButton class="size-7 shrink-0 p-0" aria-label="Import .fig" title="Import .fig"
-              :disabled="busy" @click="picker?.click()">
+            <AppButton class="size-7 shrink-0 p-0" aria-label="Import designs" title="Import designs"
+              :disabled="busy" @click="importer?.pick()">
               <icon-lucide-folder-open class="size-3.5" aria-hidden="true" />
             </AppButton>
-            <input ref="picker" hidden type="file" accept=".fig" @change="importFile">
+            <DocumentImport ref="importer" @open="showDocument" @imported="run(reload)" />
           </div>
           <div class="mt-2 flex flex-col gap-1" role="group" aria-labelledby="design-library-sections">
             <h2 id="design-library-sections" class="px-2 py-1 text-xs font-medium text-muted">Library</h2>

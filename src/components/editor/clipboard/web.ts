@@ -123,7 +123,7 @@ export function pastedText({ html, text }: Pick<Contents, 'html' | 'text'>): {
 
 // Layout happens in the SDK's sandboxed measuring frame. External resources
 // use the browser's origin policy and never carry Pioneer credentials.
-async function pasteLayers(editor: Editor, markup: string, point: Vector, current: () => boolean, replaceText = false) {
+export async function pasteLayers(editor: Editor, markup: string, point: Vector, current: () => boolean, replaceText = false) {
   const [browser, { HTML_IMPORT_VIEWPORT, loadPageFontFaces }] = await Promise.all([
     import('@open-pencil/dom-css/browser'), import('@open-pencil/core/io/formats/html/layers'),
   ])

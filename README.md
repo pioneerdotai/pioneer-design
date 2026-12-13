@@ -105,6 +105,25 @@ a component or change block type. Edit Markdown opens the live source in
 the Code tab. Export Spec bundle downloads a JSON file with Markdown,
 resolved tokens, tables and rendered instances in the browser view.
 
+## Import and export
+
+Use the library folder button or File → Open to import FIG, Pencil, Sketch,
+draw.io (including editable PNG and SVG), Mermaid, HTML or Markdown. Each file
+creates its own design. For a batch, choose a successful import from the results
+or return to the library. File → Open from URL accepts direct public HTTPS links
+to FIG archives. The Design server uses IPv4 and sends no credentials or cookies.
+Redirects are rejected. Local files cannot resolve neighbouring assets by path.
+
+The limit remains 8 MiB for the input, the FIG compression request and the
+converted document individually. The client checks the first FIG page and sends
+the original archive. The collaboration service loads the full scene.
+
+Use File → Place for images, SVG, HTML layers or Markdown specs. On the canvas,
+drop HTML or graphics to place them, a document to open it, or design tokens
+to preview the import. File → Export Selection saves the selection together.
+Cmd/Ctrl+Shift+E exports a PNG. The inspector still exports individual layers
+in a ZIP. Downloads require a browser or app view that permits file downloads.
+
 ## Editor clipboard
 
 Copy, cut and paste use the system clipboard. The Edit menu and the context

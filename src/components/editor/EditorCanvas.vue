@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ContextMenuPortal, ContextMenuRoot, ContextMenuContent, ContextMenuItem, PopoverContent, PopoverPortal } from 'reka-ui'
-import { computed, onUnmounted, ref, shallowRef, useTemplateRef, watch, type Component } from 'vue'
+import { computed, inject, onUnmounted, ref, shallowRef, useTemplateRef, watch, type Component } from 'vue'
 import IconLucideAlignHorizontalSpaceBetween from '~icons/lucide/align-horizontal-space-between'
 import IconLucideAlignVerticalSpaceBetween from '~icons/lucide/align-vertical-space-between'
 import IconLucidePanelBottom from '~icons/lucide/panel-bottom'
@@ -19,6 +19,7 @@ import {
 } from '@open-pencil/core/constants'
 import { screenToWorld, worldToScreen, type ViewportTransform } from '@open-pencil/core/geometry'
 import { PlayIslands, useCanvasInput } from '@open-pencil/vue/canvas'
+import { fileDrop } from './files'
 import { useCanvasDrop } from '@open-pencil/vue/canvas/drop'
 import { useEyedropperLoupe } from '@open-pencil/vue/canvas/eyedropper'
 import { useCanvasIssueMarkers } from '@open-pencil/vue/canvas/issues'
@@ -182,6 +183,21 @@ useTextEdit(canvasRef, store, {
   addLink: requestTextLink
 })
 const { isDraggingOver } = useCanvasDrop(canvasRef, store, activatePane)
+const dropFiles = inject(fileDrop)
+function drop(event: DragEvent) {
+  const files = event.dataTransfer?.files
+  const canvas = canvasRef.value
+  if (!files?.length || !canvas || !dropFiles) return
+  // Leave component drags to the SDK. Handle file drops exactly once, including
+  // diagrams embedded in PNG/SVG that the image handler would flatten.
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  isDraggingOver.value = false
+  activatePane()
+  if (!paneProfile.value.edits) return
+  const bounds = canvas.getBoundingClientRect()
+  dropFiles([...files], store.screenToCanvas(event.clientX - bounds.left, event.clientY - bounds.top))
+}
 
 const valueFieldIcons = {
   paddingTop: IconLucidePanelTop,
@@ -319,6 +335,7 @@ function renameSelectedSection() {
           ref="canvasRef"
           :data-pane-id="paneId"
           data-test-id="canvas-element"
+          @drop.capture="drop"
           @pointerleave="emit('pointerLeave')"
           tabindex="-1"
           :style="{ cursor }"
@@ -326,7 +343,7 @@ function renameSelectedSection() {
         />
         <PlayIslands :view="paneView" :drawn="drawnView" :canvas="canvasRef" />
         <div v-if="isDraggingOver" class="pointer-events-none absolute inset-0 grid place-items-center border-2 border-panel-focus bg-panel/65">
-          Drop an image
+          Drop files here
         </div>
         <IssueMarkerTooltip :marker="detailMarker" :canvas="canvasRef" />
         <CanvasEyedropperLoupe :loupe="eyedropperLoupe" />

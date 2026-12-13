@@ -19,7 +19,7 @@ import EditorWorkspace from './EditorWorkspace.vue'
 
 const { doc: opening } = defineProps<{ doc: DocumentInfo }>()
 const graph = new SceneGraph()
-const emit = defineEmits<{ back: [] }>()
+const emit = defineEmits<{ back: []; open: [document: DocumentInfo] }>()
 const firstPage = graph.getPages()[0]
 if (!firstPage) throw new Error('This design has no pages.')
 const state = shallowReactive(createDefaultEditorState(firstPage.id))
@@ -62,7 +62,6 @@ const { doc, participants, connected, pending, ready } = collaboration
 const canvasError = ref('')
 const error = computed(() => canvasError.value || collaboration.error.value)
 const leaving = ref(false)
-const canDownload = window.top === window
 const saveStatus = computed(() => {
   if (!ready.value) return 'Connecting…'
   if (!connected.value) return 'Reconnecting…'
@@ -126,8 +125,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <EditorWorkspace :doc :save-status :leaving :participants :hydrated="ready" :download="canDownload ? downloadDesign : undefined" :error @save="save" @back="leave(() => emit('back'))"
-    @close="leave"
+  <EditorWorkspace :doc :save-status :leaving :participants :hydrated="ready" :download="downloadDesign" :error @save="save" @back="leave(() => emit('back'))"
+    @open="next => leave(() => emit('open', next))" @close="leave"
     @pointer="collaboration.publishPointer"
     @pointer-leave="collaboration.clearPointer"
     @failed="canvasError = 'Canvas could not start.'"

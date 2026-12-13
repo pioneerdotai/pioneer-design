@@ -14,6 +14,8 @@ import { useMessages } from '@open-pencil/vue/i18n'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import type { DesignParticipant } from '@/client/collaboration'
 import type { DocumentInfo } from '../../shared/documents'
+import DocumentImport from '../workspace/DocumentImport.vue'
+import { useEditorFiles } from './files'
 import EditorMenu from './EditorMenu.vue'
 import EditorToolbar from '../toolbar/EditorToolbar.vue'
 import { formatShortcut, useEditorCommands } from '@open-pencil/vue/editor/commands'
@@ -35,9 +37,9 @@ import { provideDesignChatContext } from './context/design-chat'
 
 const { doc, hydrated, leaving } = defineProps<{
   doc: DocumentInfo; saveStatus: string; participants: DesignParticipant[]; leaving: boolean;
-  hydrated: boolean; download?: () => Promise<void>; error: string;
+  hydrated: boolean; download: () => Promise<void>; error: string;
 }>()
-const emit = defineEmits<{ back: []; save: []; failed: []; pointer: [x: number, y: number]; pointerLeave: []; close: [action: () => void] }>()
+const emit = defineEmits<{ open: [document: DocumentInfo]; back: []; save: []; failed: []; pointer: [x: number, y: number]; pointerLeave: []; close: [action: () => void] }>()
 const editor = useEditorStore()
 const readChatContext = provideDesignChatContext(editor, () => hydrated ? doc : undefined)
 const { getCommand } = useEditorCommands()
@@ -47,6 +49,10 @@ const previewKey = 'Mod+Alt+Enter'
 const { shortcuts, notice, dismiss, convert, common } = provideClipboard(editor, () => hydrated && !leaving)
 const menuLabels = useMessages('menu')
 const workspace = useTemplateRef<HTMLElement>('workspace')
+const actionError = ref('')
+const files = useEditorFiles(editor, () => hydrated && !leaving && !!workspace.value, message => { actionError.value = message })
+const { bundle, tokensOpen } = files
+const TokenImportDialog = defineAsyncComponent(() => import('../variables/TokenImportDialog.vue'))
 useEditorKeyboard({
   // Focus can return to the canvas before Escape closes a popover or cancels a drag.
   // Leave the selection and Preview intact until the innermost control has handled it.
@@ -59,7 +65,7 @@ useEditorKeyboard({
     return false
   },
   shortcuts: [
-    ...shortcuts, ...useWorkspaceCommands().shortcuts,
+    ...shortcuts, ...files.shortcuts, ...useWorkspaceCommands().shortcuts,
     { id: 'toggle-ui', keys: 'Mod+\\', view: true, run: () => { editor.state.showUI = !editor.state.showUI } },
     { id: 'split-right', keys: 'Mod+Shift+\\', view: true, run: () => { editor.splitPane(editor.activePaneId.value, 'horizontal') } },
     { id: 'text-link', keys: 'Mod+K', run: () => {
@@ -108,7 +114,6 @@ const MotionTimeline = defineAsyncComponent(() => import('../motion/timeline/Mot
 const timelineShown = computed(() => inspectorVisible.value && inspectorTab.value === 'motion')
 const previewMotion = computed(() => editor.playMotionState())
 const verticalStyles = tv(splitterTheme)({ direction: 'vertical' })
-const actionError = ref('')
 const ready = ref(false)
 const splitStyles = tv(splitterTheme)({ direction: 'horizontal' })
 onShowTextLink(() => {
@@ -146,7 +151,7 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
       :can-undo="!readOnly && canUndo" :can-redo="!readOnly && canRedo" @back="emit('back')" @undo="undo" @redo="redo"
       @close="emit('close', $event)">
       <template #menu>
-        <EditorMenu :disabled="leaving" :download @failed="actionError = $event" @save="emit('save')" @back="emit('back')" />
+        <EditorMenu :disabled="leaving || !hydrated" :files :download @failed="actionError = $event" @save="emit('save')" @back="emit('back')" />
       </template>
       <template v-if="!previewing" #navigation-toggle>
         <IconButton class="shrink-0" :label="showLeft ? 'Hide navigation panel' : 'Show navigation panel'"
@@ -228,6 +233,8 @@ watch([ready, () => hydrated, () => editor.state.currentPageId], async ([canvasR
     <LibraryReview />
     <p v-if="libraryError" role="alert" class="clipboard-notice">{{ libraryError }} <button @click="libraryError = ''">Dismiss</button></p>
     <EditorSettings v-if="editor.settingsOpen.value" />
+    <DocumentImport ref="importer" @open="emit('open', $event)" />
+    <TokenImportDialog v-if="bundle && !readOnly" v-model:open="tokensOpen" :bundle />
     <VariablesDialog v-if="variablesOpen" v-model:open="variablesOpen" />
   </div>
 </template>

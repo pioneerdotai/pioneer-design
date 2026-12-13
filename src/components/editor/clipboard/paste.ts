@@ -16,7 +16,7 @@ export function captureTarget(editor: Editor) {
     ids.length === editor.state.selectedIds.size && ids.every(id => editor.state.selectedIds.has(id) && editor.graph.getNode(id))
 }
 
-function insertionPoint(editor: Editor) {
+export function insertionPoint(editor: Editor) {
   const { cursorCanvasX: x, cursorCanvasY: y } = editor.state
   if (x != null && y != null) return { x, y }
   const { width, height } = editor.getViewportSize()

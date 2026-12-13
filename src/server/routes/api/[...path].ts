@@ -4,6 +4,7 @@ import { readBoundedBody } from '@open-pencil/core/io/remote'
 import { buildFigKiwi, loadFigDataCompressor } from '@open-pencil/kiwi/fig/container'
 import { limit, maxTitleLength, type DocumentAction } from '../../../shared/documents'
 import { catalogSource } from '../../../shared/font-catalogs'
+import { remoteFig } from '../../remote-fig'
 import { figmaImages } from '../../figma-images'
 import { getDatabase } from '../../db/database'
 import {
@@ -100,6 +101,12 @@ export default defineHandler(async (event) => {
       return new Response(Uint8Array.from(await readBoundedBody(response, limit)), {
         headers: { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' },
       })
+    }
+    if (path === 'remote-fig' && method === 'POST') {
+      const address = await readBoundedBody(new Response(request.body), 4096, {
+        onExceeded: () => { throw new RequestError(400, 'The address is too long.') },
+      })
+      return await remoteFig(new TextDecoder().decode(address))
     }
     if (path === 'figma-images' && method === 'POST')
       return figmaImages(JSON.parse(new TextDecoder().decode(await bytes(request))))

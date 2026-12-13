@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Frame, type Locator, type Page } from '@playwright/test'
 import type { EditorStore } from '../../src/components/editor/context/document-editor'
 import { editorDefaults } from '../../src/shared/editor-preferences'
 
@@ -11,7 +11,7 @@ declare global {
 // The server advertises its own loopback port. Never reuse a developer's running app.
 const url = () => process.env.DESIGN_TEST_URL!
 
-async function waitForEditor(page: Page) {
+async function waitForEditor(page: Page | Frame) {
   await expect(page.getByTestId('canvas-element').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible({ timeout: 25_000 })
   await expect(page.getByTestId('canvas-preparation')).toHaveCount(0)

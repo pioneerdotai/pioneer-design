@@ -16,7 +16,10 @@ export function exportName(name: string) {
 }
 
 export function download(bytes: Uint8Array, fileName: string, mimeType: string) {
-  if (window.top !== window) throw new Error('Open the browser view to download this file.')
+  const sandbox = window.frameElement?.getAttribute('sandbox')
+  if ((window !== window.top && window.origin === 'null') ||
+      (sandbox != null && !sandbox.split(/\s+/).includes('allow-downloads')))
+    throw new Error('Downloads are blocked in this view. Open Design in a browser to save the file.')
   const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: mimeType }))
   const link = document.createElement('a')
   link.href = url
@@ -25,6 +28,15 @@ export function download(bytes: Uint8Array, fileName: string, mimeType: string) 
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+export const selectionFormats = { png: 'PNG', svg: 'SVG', pptx: 'PPTX', drawio: 'draw.io', fig: 'FIG' }
+
+export async function exportSelection(editor: Editor, formatId: keyof typeof selectionFormats) {
+  if (editor.state.editingTextId) editor.commitTextEdit()
+  const nodeIds = [...editor.state.selectedIds]
+  if (!nodeIds.length) throw new Error('Select at least one layer to export.')
+  return exportTargets(editor, [{ target: { scope: 'selection', nodeIds }, formatId, options: { scale: 1 } }])
 }
 
 export async function exportTargets(editor: Editor, requests: ExportRequest[]) {
@@ -39,8 +51,10 @@ export async function exportTargets(editor: Editor, requests: ExportRequest[]) {
     const scale = format.exportOptions?.scale ? options.scale : undefined
     const result = await registry.exportContent(formatId, { graph: editor.graph, target },
       scale === undefined ? undefined : { scale }, context)
-    const id = target.scope === 'node' ? target.nodeId : target.scope === 'page' ? target.pageId : null
-    const name = exportName((id && editor.graph.getNode(id)?.name) || 'Export')
+    const id = target.scope === 'node' ? target.nodeId : target.scope === 'page' ? target.pageId
+      : target.scope === 'selection' && target.nodeIds.length === 1 ? target.nodeIds[0] : null
+    const fallback = target.scope === 'selection' ? 'Selection' : 'Export'
+    const name = exportName((id && editor.graph.getNode(id)?.name) || fallback)
     const fileName = `${name}${scale === undefined ? '' : `@${scale}x`}.${result.extension}`
     const bytes = typeof result.data === 'string'
       ? new TextEncoder().encode(result.data)
