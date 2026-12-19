@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import type { ServerMessage } from '../../src/shared/collaboration'
 import { canvas, drag, expect, test as base, view } from './fixture'
 
 // The isolated server has a single development user. These are independent WebSocket sessions.
@@ -26,6 +27,40 @@ const viewport = (page: Page) => page.evaluate(() => {
   const { width, height } = getViewportSize()
   return [state.currentPageId, state.zoom, Math.round((width / 2 - state.panX) / state.zoom),
     Math.round((height / 2 - state.panY) / state.zoom)]
+})
+
+test('CO-01 A wide profile photo keeps the same square header badge as the initials', async ({ page, doc }) => {
+  const participants = page.getByRole('group', { name: 'Participants' })
+  const badge = participants.getByRole('img', { name: /· You$/ })
+  await expect(badge).toHaveText('L')
+  const initial = (await badge.boundingBox())!
+  expect(initial.width).toBe(initial.height)
+
+  // Give the local session a profile ID so the SDK requests a photo without a Pioneer host.
+  const id = 'a'.repeat(21)
+  await page.routeWebSocket(/collaboration/, socket => {
+    const server = socket.connectToServer()
+    server.onMessage(message => {
+      const data: ServerMessage = JSON.parse(message.toString())
+      if (data.type === 'sync' || data.type === 'presence') {
+        for (const person of data.participants) person.userId = id
+      }
+      socket.send(JSON.stringify(data))
+    })
+  })
+  await page.route('**/_pioneer/profiles/resolve', route => route.fulfill({
+    json: { profiles: [{ type: 'human', id, display_name: 'Alex', nickname: 'alex', avatar_revision: 'b'.repeat(64) }] },
+  }))
+  await page.route('**/_pioneer/profiles/human/*/avatar/*', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="teal"/></svg>',
+  }))
+  await doc.reopen()
+  await expect(badge.locator('img')).toBeVisible()
+  await expect(badge).toHaveAccessibleName('Alex · You')
+  expect(await badge.boundingBox()).toMatchObject({ width: initial.width, height: initial.height })
+  await badge.hover()
+  await expect(page.getByRole('tooltip')).toHaveText('Alex · You')
 })
 
 test('CO-01 Page avatars and names follow the other session even away from the canvas', async ({ page, peer }) => {

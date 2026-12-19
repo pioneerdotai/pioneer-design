@@ -1,7 +1,7 @@
 {
   "name": "Design",
   "slug": "design",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "shortDescription": "Create and edit mockups for apps and websites.",
   "longDescription": "Start with a blank canvas or import a Figma file. Work with your team and ask agents to lay out screens, add icons, or adjust spacing.",
   "categories": ["productivity"],

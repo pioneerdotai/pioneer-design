@@ -23,21 +23,22 @@ function label(person: DesignParticipant) {
   return person.kind === 'agent' && person.name !== 'Pioneer agent' ? person.name + ' · Agent' : person.name
 }
 
-const badge = 'relative flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[var(--design-title-bar,var(--color-panel))] bg-hover text-2xs font-semibold text-surface focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary'
+const badge = 'relative flex items-center justify-center rounded-full border-2 border-[var(--design-title-bar,var(--color-panel))] bg-hover text-2xs font-semibold text-surface focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-primary'
+const avatarBadge = badge + ' size-6 shrink-0'
 </script>
 
 <template>
   <div v-if="people.length" class="isolate flex shrink-0 -space-x-1.5" role="group" aria-label="Participants">
     <Tip v-for="person in people.slice(0, visibleCount)" :key="person.id" as-child :label="label(person)" side="bottom">
-      <button v-if="!person.self && person.view" type="button" :class="badge"
+      <button v-if="!person.self && person.view" type="button" :class="avatarBadge"
         class="cursor-pointer hover:z-10 hover:ring-1 hover:ring-primary aria-pressed:z-10 aria-pressed:ring-2 aria-pressed:ring-primary"
         :aria-label="label(person)" :aria-pressed="following?.id === person.id" @click="toggle(person)">
         <ParticipantAvatar :person class="size-5" />
       </button>
-      <ParticipantAvatar v-else :person :class="badge" :aria-label="label(person)" role="img" tabindex="0" />
+      <ParticipantAvatar v-else :person :class="avatarBadge" :aria-label="label(person)" role="img" tabindex="0" />
     </Tip>
     <AppDropdownMenuRoot v-if="overflow.length">
-      <DropdownMenuTrigger :class="badge" class="cursor-pointer px-0.5" :aria-label="messages.morePeople({ count: String(overflow.length) })">
+      <DropdownMenuTrigger :class="badge" class="h-6 min-w-6 cursor-pointer px-0.5" :aria-label="messages.morePeople({ count: String(overflow.length) })">
         +{{ overflow.length }}
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
