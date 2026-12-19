@@ -1,11 +1,14 @@
 {
   "name": "Design",
   "slug": "design",
-  "version": "0.3.0",
-  "shortDescription": "Create and edit design documents in Pioneer.",
-  "icon": {"light":"assets/icon.png","dark":"assets/icon.png"},
+  "version": "0.4.0",
+  "shortDescription": "Create and edit mockups for apps and websites.",
+  "longDescription": "Start with a blank canvas or import a Figma file. Work with your team and ask agents to lay out screens, add icons, or adjust spacing.",
   "categories": ["productivity"],
-  "developer": {"name":"Pioneer","url":"https://getpioneer.dev","logo":{"light":"assets/icon.png","dark":"assets/icon.png"}},
+  "icon": { "light": "assets/icon.png", "dark": "assets/icon.png" },
+  "composerIcon": { "light": "assets/icon-composer.png", "dark": "assets/icon-composer.png" },
+  "developer": { "name": "Pioneer", "logo": { "light": "assets/pioneer.png", "dark": "assets/pioneer.png" }, "url": "https://getpioneer.dev" },
+  "websiteURL": "https://getpioneer.dev",
   "runtime": {
     "environment":"node",
     "cwd":"runtime",
